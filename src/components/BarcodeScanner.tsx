@@ -33,7 +33,7 @@ export function BarcodeScannerButton({
       BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E,
       BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.ITF, BarcodeFormat.QR_CODE,
     ]);
-    const reader = new BrowserMultiFormatReader(hints, 250);
+    const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 250 } as any);
     let cancelled = false;
     (async () => {
       try {
@@ -43,15 +43,11 @@ export function BarcodeScannerButton({
             facingMode: { ideal: "environment" },
             width: { ideal: 1920 },
             height: { ideal: 1080 },
-            // @ts-expect-error propriedades não padronizadas mas suportadas em mobile
-            focusMode: "continuous",
             advanced: [
-              // @ts-expect-error
-              { focusMode: "continuous" },
-              // @ts-expect-error
-              { focusDistance: 0.1 },
+              { focusMode: "continuous" } as any,
+              { focusDistance: 0.1 } as any,
             ],
-          },
+          } as any,
           audio: false,
         });
         if (cancelled || !videoRef.current) { stream.getTracks().forEach((t) => t.stop()); return; }
