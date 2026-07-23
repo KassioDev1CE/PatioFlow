@@ -43,7 +43,7 @@ function Relatorios() {
 
   return (
     <div className="p-6 max-w-5xl space-y-6">
-      <h1 className="text-3xl font-bold" style={{ fontFamily: "Space Grotesk, sans-serif" }}>Relatórios</h1>
+      <h1 className="text-3xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>Relatórios</h1>
 
       <div className="grid gap-4 md:grid-cols-4">
         <KPI titulo="Receita paga" valor={`R$ ${receita.toFixed(2)}`} />
@@ -78,7 +78,7 @@ function KPI({ titulo, valor }: { titulo: string; valor: string }) {
     <Card>
       <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground font-normal">{titulo}</CardTitle></CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold" style={{ fontFamily: "Space Grotesk, sans-serif" }}>{valor}</div>
+        <div className="text-2xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>{valor}</div>
       </CardContent>
     </Card>
   );

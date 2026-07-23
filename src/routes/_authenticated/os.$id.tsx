@@ -67,7 +67,7 @@ function OsDetail() {
     <div className="p-6 max-w-6xl">
       <div className="mb-6 flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold" style={{ fontFamily: "Space Grotesk, sans-serif" }}>
+          <h1 className="text-3xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>
             OS · {os.veiculos?.placa}
           </h1>
           <p className="text-muted-foreground">
@@ -321,7 +321,7 @@ function OrcamentoPanel({ osId, itens, os }: { osId: string; itens: any[]; os: a
 
         <div className="pt-3 border-t border-border flex items-center justify-between">
           <span className="text-muted-foreground">Total aprovado</span>
-          <span className="text-2xl font-bold" style={{ fontFamily: "Space Grotesk, sans-serif" }}>
+          <span className="text-2xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>
             R$ {total.toFixed(2)}
           </span>
         </div>

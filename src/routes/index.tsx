@@ -14,14 +14,17 @@ export const Route = createFileRoute("/")({
 
 function Landing() {
   return (
-    <div className="min-h-screen bg-background text-foreground" style={{ fontFamily: "Inter, sans-serif" }}>
-      <header className="border-b border-border">
+    <div className="min-h-screen text-foreground relative overflow-hidden">
+      <div className="absolute inset-0 -z-10 opacity-40 pointer-events-none" style={{
+        backgroundImage: "radial-gradient(600px 300px at 20% 10%, color-mix(in oklab, var(--color-primary) 25%, transparent), transparent 60%), radial-gradient(500px 300px at 90% 30%, color-mix(in oklab, var(--color-primary) 15%, transparent), transparent 60%)"
+      }} />
+      <header className="border-b border-border/40 backdrop-blur-md sticky top-0 z-40 bg-background/60">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg text-primary-foreground shadow-lg" style={{ background: "var(--gradient-primary)", boxShadow: "var(--shadow-elegant)" }}>
               <Wrench className="h-5 w-5" />
             </div>
-            <span className="text-xl font-semibold" style={{ fontFamily: "Space Grotesk, sans-serif" }}>
+            <span className="text-xl font-semibold" style={{ fontFamily: "Sora, sans-serif" }}>
               PatioFlow
             </span>
           </div>
@@ -31,30 +34,30 @@ function Landing() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-20">
+      <main className="mx-auto max-w-6xl px-6 py-24">
         <section className="grid gap-10 md:grid-cols-2 md:items-center">
           <div>
-            <span className="inline-flex items-center rounded-full bg-accent/20 px-3 py-1 text-xs font-medium text-accent-foreground">
-              Feito para oficinas mecânicas
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" /> Feito para oficinas mecânicas
             </span>
             <h1
-              className="mt-4 text-5xl font-bold leading-tight tracking-tight"
-              style={{ fontFamily: "Space Grotesk, sans-serif" }}
+              className="mt-5 text-5xl md:text-6xl font-bold leading-[1.05] tracking-tight"
+              style={{ fontFamily: "Sora, sans-serif" }}
             >
-              O pátio inteiro na palma da sua mão.
+              O pátio inteiro <span className="bg-clip-text text-transparent" style={{ backgroundImage: "var(--gradient-primary)" }}>na palma da sua mão.</span>
             </h1>
-            <p className="mt-4 text-lg text-muted-foreground">
+            <p className="mt-5 text-lg text-muted-foreground max-w-lg">
               Do check-in fotográfico ao pagamento — sem papel, sem enrolação, sem cliente perguntando "e o meu carro?".
             </p>
             <div className="mt-8 flex gap-3">
               <Link to="/auth">
-                <Button size="lg" className="gap-2">
+                <Button size="lg" className="gap-2 shadow-lg" style={{ background: "var(--gradient-primary)", boxShadow: "var(--shadow-elegant)" }}>
                   Começar grátis <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
             </div>
           </div>
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+          <div className="rounded-2xl border border-border/60 bg-card/60 p-6 backdrop-blur-md" style={{ boxShadow: "var(--shadow-card)" }}>
             <div className="grid gap-4">
               <Feature icon={<Camera className="h-5 w-5" />} title="Vistoria com fotos" desc="Blinde a oficina contra falsos danos." />
               <Feature icon={<ShieldCheck className="h-5 w-5" />} title="Evidência dupla" desc="Foto da peça antes e depois." />
@@ -69,12 +72,12 @@ function Landing() {
 
 function Feature({ icon, title, desc }: { icon: React.ReactNode; title: string; desc: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-lg border border-border bg-background p-4">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+    <div className="flex items-start gap-3 rounded-xl border border-border/50 bg-background/40 p-4 hover:border-primary/40 transition-colors">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary ring-1 ring-primary/20">
         {icon}
       </div>
       <div>
-        <div className="font-semibold" style={{ fontFamily: "Space Grotesk, sans-serif" }}>{title}</div>
+        <div className="font-semibold" style={{ fontFamily: "Sora, sans-serif" }}>{title}</div>
         <div className="text-sm text-muted-foreground">{desc}</div>
       </div>
     </div>

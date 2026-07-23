@@ -68,7 +68,7 @@ function Lembretes() {
 
   return (
     <div className="p-6 max-w-5xl space-y-6">
-      <h1 className="text-3xl font-bold" style={{ fontFamily: "Space Grotesk, sans-serif" }}>Lembretes</h1>
+      <h1 className="text-3xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>Lembretes</h1>
 
       <Card>
         <CardHeader><CardTitle>Para hoje ({vencidos.length})</CardTitle></CardHeader>

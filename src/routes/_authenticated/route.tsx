@@ -31,39 +31,50 @@ function AuthedLayout() {
     return (
       <Link
         to={to}
-        className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-          active ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted"
+        className={`group relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-all ${
+          active
+            ? "bg-primary/15 text-foreground shadow-inner"
+            : "text-muted-foreground hover:text-foreground hover:bg-white/[0.03]"
         }`}
       >
-        <Icon className="h-4 w-4" />
+        {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-primary" />}
+        <Icon className={`h-4 w-4 ${active ? "text-primary" : ""}`} />
         {label}
       </Link>
     );
   };
 
   return (
-    <div className="min-h-screen flex w-full bg-background" style={{ fontFamily: "Inter, sans-serif" }}>
-      <aside className="w-60 border-r border-border bg-card flex flex-col">
-        <div className="p-4 border-b border-border">
-          <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Wrench className="h-5 w-5" />
+    <div className="min-h-screen flex w-full">
+      <aside className="w-64 border-r border-border/60 flex flex-col backdrop-blur-xl" style={{ background: "var(--gradient-surface)" }}>
+        <div className="p-5 border-b border-border/60">
+          <div className="flex items-center gap-2.5">
+            <div
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-primary-foreground shadow-lg"
+              style={{ background: "var(--gradient-primary)", boxShadow: "var(--shadow-elegant)" }}
+            >
+              <Wrench className="h-4.5 w-4.5" />
             </div>
-            <span className="text-lg font-semibold" style={{ fontFamily: "Space Grotesk, sans-serif" }}>
-              PatioFlow
-            </span>
+            <div className="flex flex-col leading-tight">
+              <span className="text-base font-bold tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>
+                PatioFlow
+              </span>
+              <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Gestão de pátio</span>
+            </div>
           </div>
         </div>
-        <nav className="flex-1 p-3 space-y-1">
+        <nav className="flex-1 p-3 space-y-0.5">
+          <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-widest text-muted-foreground/70">Operação</div>
           <NavItem to="/dashboard" icon={LayoutDashboard} label="Pátio" />
           <NavItem to="/os/nova" icon={Plus} label="Nova OS" />
           <NavItem to="/clientes" icon={Users} label="Clientes" />
+          <div className="px-3 pt-4 pb-1 text-[10px] uppercase tracking-widest text-muted-foreground/70">Gestão</div>
           <NavItem to="/financeiro" icon={Wallet} label="Financeiro" />
           <NavItem to="/lembretes" icon={Bell} label="Lembretes" />
           <NavItem to="/relatorios" icon={BarChart3} label="Relatórios" />
         </nav>
-        <div className="p-3 border-t border-border">
-          <Button variant="ghost" className="w-full justify-start gap-2" onClick={signOut}>
+        <div className="p-3 border-t border-border/60">
+          <Button variant="ghost" size="sm" className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground" onClick={signOut}>
             <LogOut className="h-4 w-4" /> Sair
           </Button>
         </div>
