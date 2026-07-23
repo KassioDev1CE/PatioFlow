@@ -31,11 +31,14 @@ function AuthedLayout() {
     return (
       <Link
         to={to}
-        className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-          active ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted"
+        className={`group relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-all ${
+          active
+            ? "bg-primary/15 text-foreground shadow-inner"
+            : "text-muted-foreground hover:text-foreground hover:bg-white/[0.03]"
         }`}
       >
-        <Icon className="h-4 w-4" />
+        {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-primary" />}
+        <Icon className={`h-4 w-4 ${active ? "text-primary" : ""}`} />
         {label}
       </Link>
     );
