@@ -5,6 +5,7 @@ import { OS_STATUSES, computePct, statusColor } from "@/lib/patio";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Clock, Car, Activity, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { useSession, saudacao } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Pátio — PatioFlow" }] }),
@@ -12,17 +13,22 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 });
 
 function Dashboard() {
+  const { data: me } = useSession();
+  const isMecanico = me?.role === "mecanico";
   const { data: osList = [], isLoading } = useQuery({
-    queryKey: ["os-list"],
+    queryKey: ["os-list", me?.userId, me?.role],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let q = supabase
         .from("ordens_servico")
         .select("id, status, tempo_limite_minutos, status_updated_at, sintomas, veiculos(placa, modelo, clientes(nome))")
         .order("created_at", { ascending: false });
+      if (isMecanico && me?.userId) q = q.eq("mecanico_id", me.userId);
+      const { data, error } = await q;
       if (error) throw error;
       return data;
     },
     refetchInterval: 30000,
+    enabled: !!me,
   });
 
   const total = osList.length;
@@ -37,11 +43,17 @@ function Dashboard() {
     <div className="p-4 sm:p-8 max-w-[1600px] mx-auto">
       <div className="mb-6 flex items-end justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-widest text-muted-foreground/80 mb-1">Operação em tempo real</p>
+          <p className="text-xs uppercase tracking-widest text-muted-foreground/80 mb-1">
+            {saudacao()}{me?.nome ? `, ${me.nome.split(" ")[0]}` : ""}
+          </p>
           <h1 className="text-3xl font-bold tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>
-            Painel do Pátio
+            {isMecanico ? "Suas ordens de serviço" : me?.role === "owner" ? "Acompanhe sua oficina" : "Painel do Pátio"}
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">Semáforo em tempo real — vermelho precisa de atenção imediata.</p>
+          <p className="text-muted-foreground text-sm mt-1">
+            {isMecanico
+              ? `Você tem ${total} OS atribuída${total === 1 ? "" : "s"} — foco no que está no vermelho primeiro.`
+              : "Semáforo em tempo real — vermelho precisa de atenção imediata."}
+          </p>
         </div>
       </div>
 
