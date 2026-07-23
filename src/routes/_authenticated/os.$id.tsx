@@ -12,7 +12,9 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useState } from "react";
-import { Camera, ImagePlus, Sparkles, MessageCircle, FileDown, Clock } from "lucide-react";
+import { Camera, ImagePlus, Sparkles, MessageCircle, FileDown, Clock, Check } from "lucide-react";
+import { BarcodeScannerButton } from "@/components/BarcodeScanner";
+import { buildItemTimeline } from "@/lib/timeline";
 import { useServerFn } from "@tanstack/react-start";
 import { analisarVistoria } from "@/lib/ai.functions";
 import { waLink, msgOrcamento, msgCobranca } from "@/lib/messaging";
@@ -73,6 +75,13 @@ function OsDetail() {
     `Olá, ${os.veiculos?.clientes?.nome ?? ""}! Atualização do seu ${os.veiculos?.placa}: status "${os.status}". Acompanhe em: ${trackUrl}`
   );
 
+  async function marcarWhatsappEnviado() {
+    await supabase.from("ordens_servico").update({ whatsapp_enviado_em: new Date().toISOString() }).eq("id", id);
+    qc.invalidateQueries({ queryKey: ["os", id] });
+  }
+
+  const waEnv = os.whatsapp_enviado_em ? new Date(os.whatsapp_enviado_em) : null;
+
   return (
     <div className="p-4 sm:p-6 max-w-6xl">
       <div className="mb-6 flex items-start justify-between gap-4">
@@ -88,9 +97,14 @@ function OsDetail() {
           <Button size="sm" variant="outline" onClick={() => exportOsPdf({ os, itens, fotos, financeiro })}>
             <FileDown className="h-4 w-4 mr-1" /> PDF
           </Button>
-          <a href={waNotify} target="_blank" rel="noopener noreferrer">
+          <a href={waNotify} target="_blank" rel="noopener noreferrer" onClick={marcarWhatsappEnviado}>
             <Button size="sm" variant="outline"><MessageCircle className="h-4 w-4 mr-1" /> Notificar cliente</Button>
           </a>
+          {waEnv && (
+            <Badge variant="secondary" className="gap-1">
+              <Check className="h-3 w-3" /> WhatsApp {waEnv.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+            </Badge>
+          )}
           <Badge>{os.status}</Badge>
           {os.assinatura_url && <Badge variant="secondary">Assinado</Badge>}
           <Select value={os.status} onValueChange={updateStatus}>
@@ -381,8 +395,15 @@ function OrcamentoPanel({ osId, itens, os }: { osId: string; itens: any[]; os: a
 
   const { data: pecas = [] } = useQuery({
     queryKey: ["pecas"],
-    queryFn: async () => (await supabase.from("pecas").select("id, nome, preco_venda, estoque_atual").order("nome")).data ?? [],
+    queryFn: async () => (await supabase.from("pecas").select("id, nome, preco_venda, estoque_atual, codigo_barras, sku").order("nome")).data ?? [],
   });
+
+  function onBarcode(code: string) {
+    const p: any = pecas.find((x: any) => x.codigo_barras === code || x.sku === code);
+    if (!p) return toast.error(`Nenhuma peça com código ${code}`);
+    setPecaId(p.id);
+    toast.success(`Peça: ${p.nome}`);
+  }
 
   async function addItem() {
     const oficina_id = await getOficinaId();
@@ -454,30 +475,15 @@ function OrcamentoPanel({ osId, itens, os }: { osId: string; itens: any[]; os: a
           <Input type="number" min="1" placeholder="Qtd" value={qtd} onChange={(e) => setQtd(e.target.value)} />
           <Button onClick={addItem}>Adicionar</Button>
         </div>
+        <div className="flex justify-end">
+          <BarcodeScannerButton onDetected={onBarcode} label="Ler código de barras" />
+        </div>
 
         {itens.length === 0 && <p className="text-sm text-muted-foreground">Nenhum item ainda.</p>}
 
         <div className="space-y-3">
           {itens.map((i) => (
-            <div key={i.id} className="border border-border rounded-lg p-3 grid gap-3 md:grid-cols-[1fr_auto_auto_auto]">
-              <div>
-                <div className="font-medium">{i.nome_item}</div>
-                <div className="text-sm text-muted-foreground">
-                  R$ {Number(i.valor).toFixed(2)} {i.quantidade > 1 && `· ${i.quantidade} un`}
-                  {i.peca_id && <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-primary/15 text-primary">estoque</span>}
-                </div>
-              </div>
-              <FotoUpload label="Antes" url={i.foto_antiga_url} onFile={(f) => uploadFoto(i.id, "foto_antiga_url", f)} />
-              <FotoUpload label="Depois" url={i.foto_nova_url} onFile={(f) => uploadFoto(i.id, "foto_nova_url", f)} />
-              <Select value={i.status_item} onValueChange={(v) => updateStatus(i.id, v)}>
-                <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Aguardando Aprovação">Aguardando</SelectItem>
-                  <SelectItem value="Aprovado">Aprovado</SelectItem>
-                  <SelectItem value="Recusado">Recusado</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            <ItemRow key={i.id} item={i} onStatus={updateStatus} onFoto={uploadFoto} />
           ))}
         </div>
 
@@ -489,6 +495,48 @@ function OrcamentoPanel({ osId, itens, os }: { osId: string; itens: any[]; os: a
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function ItemRow({ item, onStatus, onFoto }: { item: any; onStatus: (id: string, s: string) => void; onFoto: (id: string, f: "foto_antiga_url" | "foto_nova_url", file: File | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const events = buildItemTimeline(item);
+  return (
+    <div className="border border-border rounded-lg p-3 space-y-2">
+      <div className="grid gap-3 md:grid-cols-[1fr_auto_auto_auto]">
+        <div>
+          <div className="font-medium">{item.nome_item}</div>
+          <div className="text-sm text-muted-foreground">
+            R$ {Number(item.valor).toFixed(2)} {item.quantidade > 1 && `· ${item.quantidade} un`}
+            {item.peca_id && <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-primary/15 text-primary">estoque</span>}
+          </div>
+        </div>
+        <FotoUpload label="Antes" url={item.foto_antiga_url} onFile={(f) => onFoto(item.id, "foto_antiga_url", f)} />
+        <FotoUpload label="Depois" url={item.foto_nova_url} onFile={(f) => onFoto(item.id, "foto_nova_url", f)} />
+        <Select value={item.status_item} onValueChange={(v) => onStatus(item.id, v)}>
+          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="Aguardando Aprovação">Aguardando</SelectItem>
+            <SelectItem value="Aprovado">Aprovado</SelectItem>
+            <SelectItem value="Recusado">Recusado</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <button type="button" onClick={() => setOpen((o) => !o)} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1">
+        <Clock className="h-3 w-3" /> {open ? "Ocultar" : "Ver"} timeline ({events.length})
+      </button>
+      {open && (
+        <ol className="relative border-l border-border/60 ml-3 space-y-2 mt-2">
+          {events.map((e, i) => (
+            <li key={i} className="ml-4">
+              <span className="absolute -left-1.5 mt-1.5 h-2 w-2 rounded-full bg-primary" />
+              <div className="text-[11px] text-muted-foreground">{new Date(e.at).toLocaleString("pt-BR")}</div>
+              <div className="text-sm">{e.label}{e.detail ? ` · ${e.detail}` : ""}</div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }
 

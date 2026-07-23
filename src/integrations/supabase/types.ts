@@ -320,6 +320,7 @@ export type Database = {
           tempo_limite_minutos: number
           veiculo_id: string
           versao: number
+          whatsapp_enviado_em: string | null
         }
         Insert: {
           assinatura_em?: string | null
@@ -336,6 +337,7 @@ export type Database = {
           tempo_limite_minutos?: number
           veiculo_id: string
           versao?: number
+          whatsapp_enviado_em?: string | null
         }
         Update: {
           assinatura_em?: string | null
@@ -352,6 +354,7 @@ export type Database = {
           tempo_limite_minutos?: number
           veiculo_id?: string
           versao?: number
+          whatsapp_enviado_em?: string | null
         }
         Relationships: [
           {
@@ -419,6 +422,7 @@ export type Database = {
       }
       pecas: {
         Row: {
+          codigo_barras: string | null
           created_at: string
           custo: number
           estoque_atual: number
@@ -431,6 +435,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          codigo_barras?: string | null
           created_at?: string
           custo?: number
           estoque_atual?: number
@@ -443,6 +448,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          codigo_barras?: string | null
           created_at?: string
           custo?: number
           estoque_atual?: number

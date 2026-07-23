@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useState } from "react";
 import { AlertTriangle, Package, Plus } from "lucide-react";
+import { BarcodeScannerButton, generateSku } from "@/components/BarcodeScanner";
 
 export const Route = createFileRoute("/_authenticated/estoque")({
   head: () => ({
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/_authenticated/estoque")({
 
 function Estoque() {
   const qc = useQueryClient();
-  const [form, setForm] = useState({ nome: "", sku: "", preco_venda: "", custo: "", estoque_atual: "", estoque_minimo: "" });
+  const [form, setForm] = useState({ nome: "", sku: "", codigo_barras: "", preco_venda: "", custo: "", estoque_atual: "", estoque_minimo: "" });
 
   const { data: pecas = [] } = useQuery({
     queryKey: ["pecas"],
@@ -39,19 +40,21 @@ function Estoque() {
   async function addPeca() {
     if (!form.nome) return toast.error("Nome obrigatório");
     const oficina_id = await getOficinaId();
+    const sku = form.sku?.trim() || generateSku();
     const { error } = await supabase.from("pecas").insert({
       oficina_id,
       nome: form.nome,
-      sku: form.sku || null,
+      sku,
+      codigo_barras: form.codigo_barras?.trim() || null,
       preco_venda: +form.preco_venda || 0,
       custo: +form.custo || 0,
       estoque_atual: +form.estoque_atual || 0,
       estoque_minimo: +form.estoque_minimo || 0,
     });
     if (error) return toast.error(error.message);
-    setForm({ nome: "", sku: "", preco_venda: "", custo: "", estoque_atual: "", estoque_minimo: "" });
+    setForm({ nome: "", sku: "", codigo_barras: "", preco_venda: "", custo: "", estoque_atual: "", estoque_minimo: "" });
     qc.invalidateQueries({ queryKey: ["pecas"] });
-    toast.success("Peça cadastrada");
+    toast.success(`Peça cadastrada · SKU ${sku}`);
   }
 
   async function ajustar(id: string, delta: number) {
@@ -96,7 +99,14 @@ function Estoque() {
         <CardContent>
           <div className="grid gap-3 md:grid-cols-6">
             <div className="md:col-span-2"><Label>Nome</Label><Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} /></div>
-            <div><Label>SKU</Label><Input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} /></div>
+            <div><Label>SKU</Label><Input placeholder="auto" value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} /></div>
+            <div className="md:col-span-2">
+              <Label>Código de barras</Label>
+              <div className="flex gap-2">
+                <Input value={form.codigo_barras} onChange={(e) => setForm({ ...form, codigo_barras: e.target.value })} placeholder="Escanear ou digitar" />
+                <BarcodeScannerButton onDetected={(code) => setForm((f) => ({ ...f, codigo_barras: code }))} label="Ler" />
+              </div>
+            </div>
             <div><Label>Custo</Label><Input type="number" step="0.01" value={form.custo} onChange={(e) => setForm({ ...form, custo: e.target.value })} /></div>
             <div><Label>Preço</Label><Input type="number" step="0.01" value={form.preco_venda} onChange={(e) => setForm({ ...form, preco_venda: e.target.value })} /></div>
             <div className="grid grid-cols-2 gap-2">
@@ -121,7 +131,7 @@ function Estoque() {
                 return (
                   <div key={p.id} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-4 p-3 rounded border border-border/60">
                     <div>
-                      <div className="font-medium">{p.nome} {p.sku && <span className="text-xs text-muted-foreground">· {p.sku}</span>}</div>
+                      <div className="font-medium">{p.nome} {p.sku && <span className="text-xs text-muted-foreground">· {p.sku}</span>}{p.codigo_barras && <span className="text-xs text-muted-foreground ml-1">· ⌗ {p.codigo_barras}</span>}</div>
                       <div className="text-xs text-muted-foreground">Custo R$ {Number(p.custo).toFixed(2)} · Preço R$ {Number(p.preco_venda).toFixed(2)}</div>
                     </div>
                     <Badge variant={zero ? "destructive" : baixo ? "secondary" : "outline"}>
