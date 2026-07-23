@@ -53,7 +53,7 @@ function OsDetail() {
     queryFn: async () => (await supabase.from("financeiro_receber").select("*").eq("os_id", id).maybeSingle()).data,
   });
 
-  if (!os) return <div className="p-6">Carregando...</div>;
+  if (!os) return <div className="p-4 sm:p-6">Carregando...</div>;
 
   async function updateStatus(status: string) {
     const { error } = await supabase.from("ordens_servico").update({ status }).eq("id", id);
@@ -64,7 +64,7 @@ function OsDetail() {
   }
 
   return (
-    <div className="p-6 max-w-6xl">
+    <div className="p-4 sm:p-6 max-w-6xl">
       <div className="mb-6 flex items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>

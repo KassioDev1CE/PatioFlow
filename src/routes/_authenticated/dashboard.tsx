@@ -34,7 +34,7 @@ function Dashboard() {
   }
 
   return (
-    <div className="p-8 max-w-[1600px] mx-auto">
+    <div className="p-4 sm:p-8 max-w-[1600px] mx-auto">
       <div className="mb-6 flex items-end justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-widest text-muted-foreground/80 mb-1">Operação em tempo real</p>
