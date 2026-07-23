@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { rastrearOS, assinarOrcamento } from "@/lib/tracking.functions";
+import { rastrearOS, assinarOrcamento, decidirItem } from "@/lib/tracking.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Wrench, Search, Car, Clock, CheckCircle2, AlertTriangle, PenLine, Eraser } from "lucide-react";
+import { Wrench, Search, Car, Clock, CheckCircle2, AlertTriangle, PenLine, Eraser, Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { buildTimeline } from "@/lib/timeline";
 
@@ -26,6 +26,7 @@ export const Route = createFileRoute("/acompanhar")({
 
 function Acompanhar() {
   const rastrear = useServerFn(rastrearOS);
+  const decidir = useServerFn(decidirItem);
   const [placa, setPlaca] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
@@ -144,6 +145,38 @@ function Acompanhar() {
                               </div>
                               <span className="font-medium shrink-0">R$ {Number(i.valor).toFixed(2)}</span>
                             </div>
+                            {i.status_item === "Aguardando Aprovação" && (
+                              <div className="flex gap-2">
+                                <Button
+                                  size="sm"
+                                  variant="default"
+                                  className="h-7 gap-1"
+                                  onClick={async () => {
+                                    try {
+                                      await decidir({ data: { osId: o.id, itemId: i.id, placa: result.veiculo.placa, aprovar: true } });
+                                      toast.success("Item aprovado");
+                                      buscar();
+                                    } catch (e: any) { toast.error(e.message ?? "Falha"); }
+                                  }}
+                                >
+                                  <Check className="h-3 w-3" /> Aprovar
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7 gap-1"
+                                  onClick={async () => {
+                                    try {
+                                      await decidir({ data: { osId: o.id, itemId: i.id, placa: result.veiculo.placa, aprovar: false } });
+                                      toast.success("Item recusado");
+                                      buscar();
+                                    } catch (e: any) { toast.error(e.message ?? "Falha"); }
+                                  }}
+                                >
+                                  <X className="h-3 w-3" /> Recusar
+                                </Button>
+                              </div>
+                            )}
                             {(i.foto_antiga_url || i.foto_nova_url) && (
                               <div className="grid grid-cols-2 gap-2">
                                 {i.foto_antiga_url && (

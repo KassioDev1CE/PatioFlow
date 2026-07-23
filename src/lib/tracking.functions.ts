@@ -94,3 +94,43 @@ export const assinarOrcamento = createServerFn({ method: "POST" })
 
     return { ok: true, assinatura_url };
   });
+
+export const decidirItem = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    z.object({
+      osId: z.string().uuid(),
+      itemId: z.string().uuid(),
+      placa: z.string().min(3),
+      aprovar: z.boolean(),
+    }).parse(data)
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const placa = data.placa.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+    const { data: os } = await supabaseAdmin
+      .from("ordens_servico")
+      .select("id, veiculos!inner(placa)")
+      .eq("id", data.osId)
+      .maybeSingle();
+    if (!os || (os as any).veiculos?.placa?.toUpperCase().replace(/[^A-Z0-9]/g, "") !== placa) {
+      throw new Error("OS não corresponde à placa informada");
+    }
+
+    const { data: item } = await supabaseAdmin
+      .from("itens_orcamento")
+      .select("id, status_item, os_id")
+      .eq("id", data.itemId)
+      .maybeSingle();
+    if (!item || item.os_id !== data.osId) throw new Error("Item inválido");
+    if (item.status_item !== "Aguardando Aprovação") {
+      throw new Error("Este item já foi decidido");
+    }
+
+    const { error } = await supabaseAdmin
+      .from("itens_orcamento")
+      .update({ status_item: data.aprovar ? "Aprovado" : "Recusado" })
+      .eq("id", data.itemId);
+    if (error) throw error;
+    return { ok: true };
+  });

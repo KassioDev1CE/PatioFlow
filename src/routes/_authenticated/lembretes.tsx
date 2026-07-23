@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MessageCircle, Check } from "lucide-react";
+import { MessageCircle, Check, Send } from "lucide-react";
 import { waLink, msgLembrete } from "@/lib/messaging";
 import { toast } from "sonner";
 
@@ -40,15 +40,37 @@ function Lembretes() {
     qc.invalidateQueries({ queryKey: ["lembretes"] });
   }
 
+  function mensagemPara(l: any) {
+    if (l.mensagem) return l.mensagem;
+    return msgLembrete({ cliente: l.clientes?.nome ?? "", placa: l.veiculos?.placa ?? "seu veículo" });
+  }
+
+  async function enviarLote(lista: any[]) {
+    if (lista.length === 0) return;
+    const ids: string[] = [];
+    for (const l of lista) {
+      if (!l.clientes?.whatsapp) continue;
+      const url = waLink(l.clientes.whatsapp, mensagemPara(l));
+      window.open(url, "_blank", "noopener,noreferrer");
+      ids.push(l.id);
+      await new Promise((r) => setTimeout(r, 350));
+    }
+    if (ids.length) {
+      await supabase.from("lembretes").update({ enviado: true }).in("id", ids);
+      qc.invalidateQueries({ queryKey: ["lembretes"] });
+      toast.success(`${ids.length} lembrete(s) enviados`);
+    }
+  }
+
   const Row = ({ l }: { l: any }) => {
-    const link = waLink(l.clientes?.whatsapp, msgLembrete({
-      cliente: l.clientes?.nome ?? "",
-      placa: l.veiculos?.placa ?? "seu veículo",
-    }));
+    const link = waLink(l.clientes?.whatsapp, mensagemPara(l));
     return (
       <div className="flex items-center justify-between gap-3 p-3 border border-border rounded-lg">
         <div>
-          <div className="font-medium">{l.clientes?.nome} · {l.veiculos?.placa ?? "—"}</div>
+          <div className="font-medium flex items-center gap-2">
+            {l.clientes?.nome} · {l.veiculos?.placa ?? "—"}
+            <Badge variant="outline" className="text-[10px]">{l.tipo}</Badge>
+          </div>
           <div className="text-sm text-muted-foreground">{l.mensagem}</div>
         </div>
         <div className="flex items-center gap-2">
@@ -68,10 +90,22 @@ function Lembretes() {
 
   return (
     <div className="p-6 max-w-5xl space-y-6">
-      <h1 className="text-3xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>Lembretes</h1>
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <h1 className="text-3xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>Lembretes</h1>
+        <Button size="sm" onClick={() => enviarLote(vencidos)} disabled={vencidos.length === 0}>
+          <Send className="h-4 w-4 mr-1" /> Enviar todos de hoje ({vencidos.length})
+        </Button>
+      </div>
 
       <Card>
-        <CardHeader><CardTitle>Para hoje ({vencidos.length})</CardTitle></CardHeader>
+        <CardHeader className="flex-row items-center justify-between space-y-0">
+          <CardTitle>Para hoje ({vencidos.length})</CardTitle>
+          {vencidos.length > 0 && (
+            <Button size="sm" variant="outline" onClick={() => enviarLote(vencidos)}>
+              <Send className="h-4 w-4 mr-1" /> Enviar em lote
+            </Button>
+          )}
+        </CardHeader>
         <CardContent className="space-y-2">
           {vencidos.length === 0 && <p className="text-sm text-muted-foreground">Nada para hoje.</p>}
           {vencidos.map((l: any) => <Row key={l.id} l={l} />)}

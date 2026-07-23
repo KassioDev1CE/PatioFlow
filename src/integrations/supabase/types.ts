@@ -370,6 +370,53 @@ export type Database = {
           },
         ]
       }
+      os_versoes: {
+        Row: {
+          avarias_texto: string | null
+          created_at: string
+          id: string
+          itens: Json
+          oficina_id: string
+          os_id: string
+          sintomas: string | null
+          status: string
+          total_aprovado: number
+          versao: number
+        }
+        Insert: {
+          avarias_texto?: string | null
+          created_at?: string
+          id?: string
+          itens?: Json
+          oficina_id: string
+          os_id: string
+          sintomas?: string | null
+          status: string
+          total_aprovado?: number
+          versao: number
+        }
+        Update: {
+          avarias_texto?: string | null
+          created_at?: string
+          id?: string
+          itens?: Json
+          oficina_id?: string
+          os_id?: string
+          sintomas?: string | null
+          status?: string
+          total_aprovado?: number
+          versao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "os_versoes_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "ordens_servico"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pecas: {
         Row: {
           created_at: string
@@ -589,6 +636,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      snapshot_os_versao: {
+        Args: { _os_id: string; _versao: number }
+        Returns: undefined
       }
     }
     Enums: {

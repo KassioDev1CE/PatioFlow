@@ -108,6 +108,7 @@ function OsDetail() {
           <TabsTrigger value="orcamento">Orçamento</TabsTrigger>
           <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
+          <TabsTrigger value="versoes">Versões</TabsTrigger>
         </TabsList>
         <TabsContent value="vistoria" className="mt-4">
           <VistoriaPanel osId={id} fotos={fotos} avarias={os.avarias_texto} sintomas={os.sintomas} />
@@ -121,8 +122,102 @@ function OsDetail() {
         <TabsContent value="timeline" className="mt-4">
           <TimelinePanel os={os} itens={itens} financeiro={financeiro} />
         </TabsContent>
+        <TabsContent value="versoes" className="mt-4">
+          <VersoesPanel osId={id} />
+        </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+function VersoesPanel({ osId }: { osId: string }) {
+  const { data: versoes = [] } = useQuery({
+    queryKey: ["os-versoes", osId],
+    queryFn: async () =>
+      (await supabase.from("os_versoes").select("*").eq("os_id", osId).order("versao", { ascending: false })).data ?? [],
+  });
+  const [a, setA] = useState<string>("");
+  const [b, setB] = useState<string>("");
+  const va = versoes.find((v: any) => v.id === a);
+  const vb = versoes.find((v: any) => v.id === b);
+
+  function diffItens(x: any, y: any) {
+    const xi: any[] = x?.itens ?? []; const yi: any[] = y?.itens ?? [];
+    const map = new Map<string, { a?: any; b?: any }>();
+    xi.forEach((it) => map.set(it.id, { ...(map.get(it.id) ?? {}), a: it }));
+    yi.forEach((it) => map.set(it.id, { ...(map.get(it.id) ?? {}), b: it }));
+    return Array.from(map.entries()).map(([id, pair]) => {
+      let tag: "igual" | "adicionado" | "removido" | "alterado" = "igual";
+      if (!pair.a) tag = "adicionado";
+      else if (!pair.b) tag = "removido";
+      else if (JSON.stringify(pair.a) !== JSON.stringify(pair.b)) tag = "alterado";
+      return { id, tag, a: pair.a, b: pair.b };
+    });
+  }
+
+  return (
+    <Card>
+      <CardHeader><CardTitle>Histórico de versões</CardTitle></CardHeader>
+      <CardContent className="space-y-4">
+        {versoes.length === 0 && <p className="text-sm text-muted-foreground">Sem versões registradas.</p>}
+        <div className="space-y-2">
+          {versoes.map((v: any) => (
+            <div key={v.id} className="flex items-center justify-between border border-border rounded p-2 text-sm">
+              <div>
+                <Badge variant="outline" className="mr-2">v{v.versao}</Badge>
+                <span className="text-muted-foreground">{new Date(v.created_at).toLocaleString("pt-BR")}</span>
+                <span className="ml-2">· {v.status} · {(v.itens ?? []).length} itens · R$ {Number(v.total_aprovado).toFixed(2)}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {versoes.length >= 2 && (
+          <div className="pt-3 border-t border-border space-y-3">
+            <div className="text-xs uppercase tracking-widest text-muted-foreground">Comparar duas versões</div>
+            <div className="grid gap-2 md:grid-cols-2">
+              <Select value={a} onValueChange={setA}>
+                <SelectTrigger><SelectValue placeholder="Versão A" /></SelectTrigger>
+                <SelectContent>
+                  {versoes.map((v: any) => <SelectItem key={v.id} value={v.id}>v{v.versao} — {new Date(v.created_at).toLocaleDateString("pt-BR")}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={b} onValueChange={setB}>
+                <SelectTrigger><SelectValue placeholder="Versão B" /></SelectTrigger>
+                <SelectContent>
+                  {versoes.map((v: any) => <SelectItem key={v.id} value={v.id}>v{v.versao} — {new Date(v.created_at).toLocaleDateString("pt-BR")}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {va && vb && (
+              <div className="space-y-1 text-sm">
+                {diffItens(va, vb).map((d) => {
+                  const item = d.b ?? d.a;
+                  const cor = d.tag === "adicionado" ? "bg-green-500/10 text-green-500" :
+                              d.tag === "removido" ? "bg-red-500/10 text-red-500" :
+                              d.tag === "alterado" ? "bg-yellow-500/10 text-yellow-500" :
+                              "bg-muted text-muted-foreground";
+                  return (
+                    <div key={d.id} className="flex items-center justify-between border border-border/40 rounded p-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded ${cor}`}>{d.tag}</span>
+                        <span className="truncate">{item.nome_item}</span>
+                      </div>
+                      <div className="text-xs text-muted-foreground shrink-0">
+                        {d.tag === "alterado" && d.a && d.b
+                          ? `R$ ${Number(d.a.valor).toFixed(2)} → R$ ${Number(d.b.valor).toFixed(2)} · ${d.a.status_item} → ${d.b.status_item}`
+                          : `R$ ${Number(item.valor).toFixed(2)} · ${item.status_item}`}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
