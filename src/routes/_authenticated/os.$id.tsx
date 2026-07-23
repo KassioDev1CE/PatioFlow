@@ -12,7 +12,10 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useState } from "react";
-import { Camera, ImagePlus } from "lucide-react";
+import { Camera, ImagePlus, Sparkles, MessageCircle } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { analisarVistoria } from "@/lib/ai.functions";
+import { waLink, msgOrcamento, msgCobranca } from "@/lib/messaging";
 
 export const Route = createFileRoute("/_authenticated/os/$id")({
   head: () => ({ meta: [{ title: "OS — PatioFlow" }] }),
@@ -71,7 +74,14 @@ function OsDetail() {
             {os.veiculos?.modelo} — {os.veiculos?.clientes?.nome} · {os.veiculos?.clientes?.whatsapp}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <a
+            href={waLink(os.veiculos?.clientes?.whatsapp, `Olá, ${os.veiculos?.clientes?.nome ?? ""}! Sobre o seu ${os.veiculos?.placa}:`)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Button size="sm" variant="outline"><MessageCircle className="h-4 w-4 mr-1" /> WhatsApp</Button>
+          </a>
           <Badge>{os.status}</Badge>
           <Select value={os.status} onValueChange={updateStatus}>
             <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
@@ -92,10 +102,10 @@ function OsDetail() {
           <VistoriaPanel osId={id} fotos={fotos} avarias={os.avarias_texto} sintomas={os.sintomas} />
         </TabsContent>
         <TabsContent value="orcamento" className="mt-4">
-          <OrcamentoPanel osId={id} itens={itens} />
+          <OrcamentoPanel osId={id} itens={itens} os={os} />
         </TabsContent>
         <TabsContent value="financeiro" className="mt-4">
-          <FinanceiroPanel osId={id} itens={itens} financeiro={financeiro} />
+          <FinanceiroPanel osId={id} itens={itens} financeiro={financeiro} os={os} />
         </TabsContent>
       </Tabs>
     </div>
@@ -108,6 +118,33 @@ function VistoriaPanel({ osId, fotos, avarias, sintomas }: { osId: string; fotos
   const [avariasTxt, setAvariasTxt] = useState(avarias ?? "");
   const [sintomasTxt, setSintomasTxt] = useState(sintomas ?? "");
   const lados = ["Frente", "Traseira", "Lateral Esq.", "Lateral Dir."];
+  const [analisando, setAnalisando] = useState(false);
+  const [sugestoes, setSugestoes] = useState<Array<{ nome_item: string; valor: number; justificativa: string }>>([]);
+  const analisar = useServerFn(analisarVistoria);
+
+  async function analisarIA() {
+    if (fotos.length === 0) return toast.error("Adicione fotos primeiro");
+    setAnalisando(true);
+    try {
+      const res = await analisar({ data: { osId, fotos: fotos.map((f) => ({ lado: f.lado, url: f.url })), sintomas: sintomasTxt } });
+      if (res.avarias) setAvariasTxt(res.avarias);
+      setSugestoes(res.itens ?? []);
+      toast.success("Análise concluída");
+    } catch (e: any) {
+      toast.error(e.message ?? "Falha na análise");
+    } finally {
+      setAnalisando(false);
+    }
+  }
+
+  async function aplicarSugestao(s: { nome_item: string; valor: number }) {
+    const oficina_id = await getOficinaId();
+    const { error } = await supabase.from("itens_orcamento").insert({ oficina_id, os_id: osId, nome_item: s.nome_item, valor: s.valor });
+    if (error) return toast.error(error.message);
+    setSugestoes((prev) => prev.filter((x) => x.nome_item !== s.nome_item));
+    qc.invalidateQueries({ queryKey: ["itens", osId] });
+    toast.success("Item adicionado ao orçamento");
+  }
 
   async function handleUpload(lado: string, file: File | null) {
     if (!file) return;
@@ -170,14 +207,38 @@ function VistoriaPanel({ osId, fotos, avarias, sintomas }: { osId: string; fotos
             <Label>Avarias visíveis</Label>
             <Textarea rows={5} value={avariasTxt} onChange={(e) => setAvariasTxt(e.target.value)} placeholder="Risco na porta, amassado no para-choque..." />
           </div>
-          <Button onClick={saveNotes} className="w-full">Salvar</Button>
+          <div className="flex gap-2">
+            <Button onClick={saveNotes} className="flex-1">Salvar</Button>
+            <Button type="button" variant="secondary" onClick={analisarIA} disabled={analisando}>
+              <Sparkles className="h-4 w-4 mr-1" /> {analisando ? "Analisando..." : "Analisar com IA"}
+            </Button>
+          </div>
+          {sugestoes.length > 0 && (
+            <div className="mt-3 space-y-2">
+              <Label className="text-xs">Sugestões da IA — clique para adicionar ao orçamento</Label>
+              {sugestoes.map((s, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => aplicarSugestao(s)}
+                  className="w-full text-left p-2 rounded border border-border hover:bg-muted"
+                >
+                  <div className="flex justify-between font-medium text-sm">
+                    <span>{s.nome_item}</span>
+                    <span>R$ {Number(s.valor).toFixed(2)}</span>
+                  </div>
+                  <div className="text-xs text-muted-foreground">{s.justificativa}</div>
+                </button>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
   );
 }
 
-function OrcamentoPanel({ osId, itens }: { osId: string; itens: any[] }) {
+function OrcamentoPanel({ osId, itens, os }: { osId: string; itens: any[]; os: any }) {
   const qc = useQueryClient();
   const [nome, setNome] = useState("");
   const [valor, setValor] = useState("");
@@ -208,10 +269,26 @@ function OrcamentoPanel({ osId, itens }: { osId: string; itens: any[] }) {
   }
 
   const total = itens.filter((i) => i.status_item === "Aprovado").reduce((s, i) => s + Number(i.valor), 0);
+  const totalGeral = itens.reduce((s, i) => s + Number(i.valor), 0);
+  const waHref = waLink(
+    os?.veiculos?.clientes?.whatsapp,
+    msgOrcamento({
+      cliente: os?.veiculos?.clientes?.nome ?? "",
+      placa: os?.veiculos?.placa ?? "",
+      total: totalGeral,
+    })
+  );
 
   return (
     <Card>
-      <CardHeader><CardTitle>Itens do orçamento</CardTitle></CardHeader>
+      <CardHeader className="flex-row items-center justify-between space-y-0">
+        <CardTitle>Itens do orçamento</CardTitle>
+        <a href={waHref} target="_blank" rel="noopener noreferrer">
+          <Button size="sm" variant="outline" disabled={itens.length === 0}>
+            <MessageCircle className="h-4 w-4 mr-1" /> Enviar orçamento
+          </Button>
+        </a>
+      </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex gap-2">
           <Input placeholder="Nome do serviço/peça" value={nome} onChange={(e) => setNome(e.target.value)} />
@@ -269,7 +346,7 @@ function FotoUpload({ label, url, onFile }: { label: string; url: string | null;
   );
 }
 
-function FinanceiroPanel({ osId, itens, financeiro }: { osId: string; itens: any[]; financeiro: any }) {
+function FinanceiroPanel({ osId, itens, financeiro, os }: { osId: string; itens: any[]; financeiro: any; os: any }) {
   const qc = useQueryClient();
   const total = itens.filter((i) => i.status_item === "Aprovado").reduce((s, i) => s + Number(i.valor), 0);
   const [venc, setVenc] = useState<string>("");
@@ -295,6 +372,16 @@ function FinanceiroPanel({ osId, itens, financeiro }: { osId: string; itens: any
     await supabase.from("financeiro_receber").update({ solicitacao_prazo: decisao }).eq("id", financeiro.id);
     qc.invalidateQueries({ queryKey: ["financeiro", osId] });
   }
+
+  const waCobranca = waLink(
+    os?.veiculos?.clientes?.whatsapp,
+    msgCobranca({
+      cliente: os?.veiculos?.clientes?.nome ?? "",
+      placa: os?.veiculos?.placa ?? "",
+      total: Number(financeiro?.valor_total ?? total),
+      vencimento: financeiro?.data_vencimento,
+    })
+  );
 
   return (
     <Card>
@@ -327,7 +414,12 @@ function FinanceiroPanel({ osId, itens, financeiro }: { osId: string; itens: any
               </div>
             )}
             {financeiro.status_pagamento !== "Pago" && (
-              <Button onClick={pagar}>Marcar como pago</Button>
+              <div className="flex gap-2 flex-wrap">
+                <Button onClick={pagar}>Marcar como pago</Button>
+                <a href={waCobranca} target="_blank" rel="noopener noreferrer">
+                  <Button variant="outline"><MessageCircle className="h-4 w-4 mr-1" /> Cobrar via WhatsApp</Button>
+                </a>
+              </div>
             )}
           </div>
         )}
