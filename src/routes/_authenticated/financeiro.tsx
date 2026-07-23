@@ -34,7 +34,7 @@ function Financeiro() {
 
   return (
     <div className="p-6 max-w-5xl space-y-6">
-      <h1 className="text-3xl font-bold" style={{ fontFamily: "Space Grotesk, sans-serif" }}>Financeiro</h1>
+      <h1 className="text-3xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>Financeiro</h1>
 
       <Card>
         <CardHeader className="flex-row items-center gap-2 space-y-0">

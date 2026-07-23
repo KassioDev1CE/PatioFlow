@@ -21,7 +21,7 @@ function Landing() {
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <Wrench className="h-5 w-5" />
             </div>
-            <span className="text-xl font-semibold" style={{ fontFamily: "Space Grotesk, sans-serif" }}>
+            <span className="text-xl font-semibold" style={{ fontFamily: "Sora, sans-serif" }}>
               PatioFlow
             </span>
           </div>
@@ -39,7 +39,7 @@ function Landing() {
             </span>
             <h1
               className="mt-4 text-5xl font-bold leading-tight tracking-tight"
-              style={{ fontFamily: "Space Grotesk, sans-serif" }}
+              style={{ fontFamily: "Sora, sans-serif" }}
             >
               O pátio inteiro na palma da sua mão.
             </h1>
@@ -74,7 +74,7 @@ function Feature({ icon, title, desc }: { icon: React.ReactNode; title: string; 
         {icon}
       </div>
       <div>
-        <div className="font-semibold" style={{ fontFamily: "Space Grotesk, sans-serif" }}>{title}</div>
+        <div className="font-semibold" style={{ fontFamily: "Sora, sans-serif" }}>{title}</div>
         <div className="text-sm text-muted-foreground">{desc}</div>
       </div>
     </div>

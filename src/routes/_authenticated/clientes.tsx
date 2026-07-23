@@ -24,7 +24,7 @@ function Clientes() {
 
   return (
     <div className="p-6 max-w-4xl">
-      <h1 className="text-3xl font-bold mb-6" style={{ fontFamily: "Space Grotesk, sans-serif" }}>Clientes</h1>
+      <h1 className="text-3xl font-bold mb-6" style={{ fontFamily: "Sora, sans-serif" }}>Clientes</h1>
       <Card>
         <CardHeader><CardTitle>{clientes.length} cadastrados</CardTitle></CardHeader>
         <CardContent className="space-y-2">

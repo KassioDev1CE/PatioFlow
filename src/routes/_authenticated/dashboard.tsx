@@ -28,7 +28,7 @@ function Dashboard() {
   return (
     <div className="p-6">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold" style={{ fontFamily: "Space Grotesk, sans-serif" }}>
+        <h1 className="text-3xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>
           Painel do Pátio
         </h1>
         <p className="text-muted-foreground text-sm">Semáforo em tempo real — vermelho = precisa de atenção.</p>

@@ -64,7 +64,7 @@ function NovaOS() {
 
   return (
     <div className="p-6 max-w-2xl">
-      <h1 className="text-3xl font-bold mb-6" style={{ fontFamily: "Space Grotesk, sans-serif" }}>
+      <h1 className="text-3xl font-bold mb-6" style={{ fontFamily: "Sora, sans-serif" }}>
         Nova Ordem de Serviço
       </h1>
       <Card>

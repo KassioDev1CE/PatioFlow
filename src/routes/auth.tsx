@@ -75,7 +75,7 @@ function AuthPage() {
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <Wrench className="h-6 w-6" />
           </div>
-          <CardTitle className="text-2xl" style={{ fontFamily: "Space Grotesk, sans-serif" }}>
+          <CardTitle className="text-2xl" style={{ fontFamily: "Sora, sans-serif" }}>
             PatioFlow
           </CardTitle>
         </CardHeader>
