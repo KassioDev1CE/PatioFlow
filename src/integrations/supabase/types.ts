@@ -573,19 +573,19 @@ export type Database = {
       user_roles: {
         Row: {
           id: string
-          oficina_id: string
+          oficina_id: string | null
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Insert: {
           id?: string
-          oficina_id: string
+          oficina_id?: string | null
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Update: {
           id?: string
-          oficina_id?: string
+          oficina_id?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
         }
