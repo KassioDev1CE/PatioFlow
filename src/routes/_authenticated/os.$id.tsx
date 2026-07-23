@@ -573,20 +573,26 @@ function OrcamentoPanel({ osId, itens, os }: { osId: string; itens: any[]; os: a
 function ItemRow({ item, onStatus, onFoto }: { item: any; onStatus: (id: string, s: string) => void; onFoto: (id: string, f: "foto_antiga_url" | "foto_nova_url", file: File | null) => void }) {
   const [open, setOpen] = useState(false);
   const events = buildItemTimeline(item);
+  const travado = !!item.decidido_por_cliente;
   return (
     <div className="border border-border rounded-lg p-3 space-y-2">
       <div className="grid gap-3 md:grid-cols-[1fr_auto_auto_auto]">
         <div>
-          <div className="font-medium">{item.nome_item}</div>
+          <div className="font-medium truncate">{item.nome_item}</div>
           <div className="text-sm text-muted-foreground">
             R$ {Number(item.valor).toFixed(2)} {item.quantidade > 1 && `· ${item.quantidade} un`}
             {item.peca_id && <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-primary/15 text-primary">estoque</span>}
+            {travado && (
+              <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-status-warn/15 text-status-warn inline-flex items-center gap-1">
+                <Lock className="h-3 w-3" /> decidido pelo cliente
+              </span>
+            )}
           </div>
         </div>
         <FotoUpload label="Antes" url={item.foto_antiga_url} onFile={(f) => onFoto(item.id, "foto_antiga_url", f)} />
         <FotoUpload label="Depois" url={item.foto_nova_url} onFile={(f) => onFoto(item.id, "foto_nova_url", f)} />
-        <Select value={item.status_item} onValueChange={(v) => onStatus(item.id, v)}>
-          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+        <Select value={item.status_item} onValueChange={(v) => onStatus(item.id, v)} disabled={travado}>
+          <SelectTrigger className="w-44" disabled={travado}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="Aguardando Aprovação">Aguardando</SelectItem>
             <SelectItem value="Aprovado">Aprovado</SelectItem>
