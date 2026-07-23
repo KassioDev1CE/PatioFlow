@@ -47,11 +47,26 @@ function OsDetail() {
   const { data: mecanicos = [] } = useQuery({
     queryKey: ["mecanicos-oficina"],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data: roles } = await supabase
         .from("user_roles")
-        .select("user_id, role, profiles!inner(id, nome)")
+        .select("user_id, role")
         .in("role", ["mecanico", "owner", "atendente"]);
-      return (data ?? []) as any[];
+      const ids = Array.from(new Set((roles ?? []).map((r: any) => r.user_id)));
+      if (ids.length === 0) return [];
+      const { data: profs } = await supabase
+        .from("profiles")
+        .select("id, nome")
+        .in("id", ids);
+      const byId = new Map((profs ?? []).map((p: any) => [p.id, p]));
+      // dedupe por user_id, priorizando role != mecanico? Manter todos
+      const seen = new Set<string>();
+      return (roles ?? [])
+        .filter((r: any) => {
+          if (seen.has(r.user_id)) return false;
+          seen.add(r.user_id);
+          return true;
+        })
+        .map((r: any) => ({ user_id: r.user_id, role: r.role, profiles: byId.get(r.user_id) ?? { id: r.user_id, nome: "(sem nome)" } }));
     },
   });
 

@@ -59,6 +59,45 @@ export type Database = {
           },
         ]
       }
+      audit_log: {
+        Row: {
+          acao: string
+          actor_nome: string | null
+          actor_role: string | null
+          created_at: string
+          detalhes: Json | null
+          entidade: string
+          entidade_id: string | null
+          id: string
+          oficina_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          acao: string
+          actor_nome?: string | null
+          actor_role?: string | null
+          created_at?: string
+          detalhes?: Json | null
+          entidade: string
+          entidade_id?: string | null
+          id?: string
+          oficina_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          acao?: string
+          actor_nome?: string | null
+          actor_role?: string | null
+          created_at?: string
+          detalhes?: Json | null
+          entidade?: string
+          entidade_id?: string | null
+          id?: string
+          oficina_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       clientes: {
         Row: {
           created_at: string
@@ -200,6 +239,8 @@ export type Database = {
       }
       itens_orcamento: {
         Row: {
+          assinatura_em: string | null
+          assinatura_url: string | null
           atualizado_por: string | null
           baixado_estoque: boolean
           created_at: string
@@ -218,6 +259,8 @@ export type Database = {
           valor: number
         }
         Insert: {
+          assinatura_em?: string | null
+          assinatura_url?: string | null
           atualizado_por?: string | null
           baixado_estoque?: boolean
           created_at?: string
@@ -236,6 +279,8 @@ export type Database = {
           valor?: number
         }
         Update: {
+          assinatura_em?: string | null
+          assinatura_url?: string | null
           atualizado_por?: string | null
           baixado_estoque?: boolean
           created_at?: string
