@@ -67,7 +67,7 @@ function Estoque() {
   }
 
   return (
-    <div className="p-8 max-w-[1400px] mx-auto space-y-6">
+    <div className="p-4 sm:p-8 max-w-[1400px] mx-auto space-y-6">
       <div>
         <p className="text-xs uppercase tracking-widest text-muted-foreground/80 mb-1">Peças e insumos</p>
         <h1 className="text-3xl font-bold tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>Estoque</h1>
