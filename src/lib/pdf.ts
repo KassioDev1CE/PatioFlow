@@ -19,7 +19,7 @@ export async function exportOsPdf(params: {
 
   // QR code de acompanhamento no canto superior direito
   try {
-    const trackUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/acompanhar?placa=${encodeURIComponent(os.veiculos?.placa ?? "")}`;
+    const trackUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/r/${encodeURIComponent(os.veiculos?.placa ?? "")}`;
     const qr = await QRCode.toDataURL(trackUrl, { margin: 0, width: 220 });
     doc.addImage(qr, "PNG", W - 120, 40, 80, 80);
     doc.setFontSize(8); doc.text("Acompanhe online", W - 120, 130);
