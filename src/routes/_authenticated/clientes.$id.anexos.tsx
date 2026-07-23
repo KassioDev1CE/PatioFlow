@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { useState } from "react";
-import { Paperclip, Upload, ExternalLink, Trash2 } from "lucide-react";
+import { Paperclip, Upload, ExternalLink, Trash2, Download } from "lucide-react";
 import { getOficinaId } from "@/lib/patio";
 
 export const Route = createFileRoute("/_authenticated/clientes/$id/anexos")({
@@ -53,11 +53,36 @@ function AnexosPage() {
     if (data?.signedUrl) window.open(data.signedUrl, "_blank");
   }
 
+  async function baixar(name: string) {
+    const { data, error } = await supabase.storage
+      .from("evidencias-oficina")
+      .download(`clientes/${id}/${name}`);
+    if (error || !data) return toast.error(error?.message ?? "Falha ao baixar");
+    const url = URL.createObjectURL(data);
+    const a = document.createElement("a");
+    a.href = url; a.download = name.replace(/^\d+-/, "");
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function isImg(name: string) { return /\.(png|jpe?g|webp|gif|avif)$/i.test(name); }
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  async function ensureThumb(name: string) {
+    if (thumbs[name]) return;
+    const { data } = await supabase.storage.from("evidencias-oficina")
+      .createSignedUrl(`clientes/${id}/${name}`, 60 * 60);
+    if (data?.signedUrl) setThumbs((p) => ({ ...p, [name]: data.signedUrl }));
+  }
+
   async function remover(name: string) {
     if (!confirm("Remover anexo?")) return;
     await supabase.storage.from("evidencias-oficina").remove([`clientes/${id}/${name}`]);
     refetch();
   }
+
+  const imagens = anexos.filter((a: any) => isImg(a.name));
+  const outros = anexos.filter((a: any) => !isImg(a.name));
+  imagens.forEach((a: any) => ensureThumb(a.name));
 
   return (
     <div className="p-4 sm:p-6 max-w-4xl space-y-4">
@@ -81,17 +106,50 @@ function AnexosPage() {
           {anexos.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhum anexo. Envie documentos, comprovantes e orçamentos externos.</p>
           ) : (
-            <ul className="divide-y divide-border/40">
-              {anexos.map((a: any) => (
-                <li key={a.name} className="flex items-center justify-between py-2 text-sm">
-                  <span className="truncate">{a.name.replace(/^\d+-/, "")}</span>
-                  <div className="flex gap-1 shrink-0">
-                    <Button size="icon" variant="ghost" onClick={() => abrir(a.name)}><ExternalLink className="h-4 w-4" /></Button>
-                    <Button size="icon" variant="ghost" onClick={() => remover(a.name)}><Trash2 className="h-4 w-4" /></Button>
+            <div className="space-y-4">
+              {imagens.length > 0 && (
+                <div>
+                  <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Galeria ({imagens.length})</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                    {imagens.map((a: any) => (
+                      <figure key={a.name} className="relative group border border-border rounded overflow-hidden">
+                        {thumbs[a.name] ? (
+                          <img src={thumbs[a.name]} alt={a.name} className="w-full h-28 object-cover cursor-zoom-in"
+                               onClick={() => abrir(a.name)} />
+                        ) : (
+                          <div className="w-full h-28 bg-muted animate-pulse" />
+                        )}
+                        <div className="absolute inset-x-0 bottom-0 flex justify-between p-1 bg-black/50 opacity-0 group-hover:opacity-100 transition">
+                          <Button size="icon" variant="ghost" className="h-7 w-7 text-white" onClick={() => baixar(a.name)}>
+                            <Download className="h-4 w-4" />
+                          </Button>
+                          <Button size="icon" variant="ghost" className="h-7 w-7 text-white" onClick={() => remover(a.name)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </figure>
+                    ))}
                   </div>
-                </li>
-              ))}
-            </ul>
+                </div>
+              )}
+              {outros.length > 0 && (
+                <div>
+                  <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Documentos ({outros.length})</div>
+                  <ul className="divide-y divide-border/40">
+                    {outros.map((a: any) => (
+                      <li key={a.name} className="flex items-center justify-between py-2 text-sm">
+                        <span className="truncate">{a.name.replace(/^\d+-/, "")}</span>
+                        <div className="flex gap-1 shrink-0">
+                          <Button size="icon" variant="ghost" onClick={() => abrir(a.name)}><ExternalLink className="h-4 w-4" /></Button>
+                          <Button size="icon" variant="ghost" onClick={() => baixar(a.name)}><Download className="h-4 w-4" /></Button>
+                          <Button size="icon" variant="ghost" onClick={() => remover(a.name)}><Trash2 className="h-4 w-4" /></Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
           )}
         </CardContent>
       </Card>
