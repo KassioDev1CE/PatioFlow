@@ -1,0 +1,337 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { OS_STATUSES, uploadEvidence, getOficinaId } from "@/lib/patio";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+import { useState } from "react";
+import { Camera, ImagePlus } from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/os/$id")({
+  head: () => ({ meta: [{ title: "OS — PatioFlow" }] }),
+  component: OsDetail,
+});
+
+function OsDetail() {
+  const { id } = Route.useParams();
+  const qc = useQueryClient();
+
+  const { data: os } = useQuery({
+    queryKey: ["os", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("ordens_servico")
+        .select("*, veiculos(placa, modelo, ano, clientes(id, nome, whatsapp, status_credito))")
+        .eq("id", id).single();
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: fotos = [] } = useQuery({
+    queryKey: ["vistoria", id],
+    queryFn: async () => (await supabase.from("vistoria_fotos").select("*").eq("os_id", id)).data ?? [],
+  });
+
+  const { data: itens = [] } = useQuery({
+    queryKey: ["itens", id],
+    queryFn: async () => (await supabase.from("itens_orcamento").select("*").eq("os_id", id).order("created_at")).data ?? [],
+  });
+
+  const { data: financeiro } = useQuery({
+    queryKey: ["financeiro", id],
+    queryFn: async () => (await supabase.from("financeiro_receber").select("*").eq("os_id", id).maybeSingle()).data,
+  });
+
+  if (!os) return <div className="p-6">Carregando...</div>;
+
+  async function updateStatus(status: string) {
+    const { error } = await supabase.from("ordens_servico").update({ status }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Status atualizado");
+    qc.invalidateQueries({ queryKey: ["os", id] });
+    qc.invalidateQueries({ queryKey: ["os-list"] });
+  }
+
+  return (
+    <div className="p-6 max-w-6xl">
+      <div className="mb-6 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold" style={{ fontFamily: "Space Grotesk, sans-serif" }}>
+            OS · {os.veiculos?.placa}
+          </h1>
+          <p className="text-muted-foreground">
+            {os.veiculos?.modelo} — {os.veiculos?.clientes?.nome} · {os.veiculos?.clientes?.whatsapp}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge>{os.status}</Badge>
+          <Select value={os.status} onValueChange={updateStatus}>
+            <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {OS_STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <Tabs defaultValue="vistoria">
+        <TabsList>
+          <TabsTrigger value="vistoria">Vistoria</TabsTrigger>
+          <TabsTrigger value="orcamento">Orçamento</TabsTrigger>
+          <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
+        </TabsList>
+        <TabsContent value="vistoria" className="mt-4">
+          <VistoriaPanel osId={id} fotos={fotos} avarias={os.avarias_texto} sintomas={os.sintomas} />
+        </TabsContent>
+        <TabsContent value="orcamento" className="mt-4">
+          <OrcamentoPanel osId={id} itens={itens} />
+        </TabsContent>
+        <TabsContent value="financeiro" className="mt-4">
+          <FinanceiroPanel osId={id} itens={itens} financeiro={financeiro} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function VistoriaPanel({ osId, fotos, avarias, sintomas }: { osId: string; fotos: any[]; avarias: string | null; sintomas: string | null }) {
+  const qc = useQueryClient();
+  const [uploading, setUploading] = useState<string | null>(null);
+  const [avariasTxt, setAvariasTxt] = useState(avarias ?? "");
+  const [sintomasTxt, setSintomasTxt] = useState(sintomas ?? "");
+  const lados = ["Frente", "Traseira", "Lateral Esq.", "Lateral Dir."];
+
+  async function handleUpload(lado: string, file: File | null) {
+    if (!file) return;
+    setUploading(lado);
+    try {
+      const url = await uploadEvidence(file, `vistoria/${osId}/${lado}`);
+      const oficina_id = await getOficinaId();
+      const { error } = await supabase.from("vistoria_fotos").insert({ oficina_id, os_id: osId, lado, url });
+      if (error) throw error;
+      qc.invalidateQueries({ queryKey: ["vistoria", osId] });
+      toast.success(`Foto ${lado} enviada`);
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setUploading(null);
+    }
+  }
+
+  async function saveNotes() {
+    const { error } = await supabase.from("ordens_servico").update({ avarias_texto: avariasTxt, sintomas: sintomasTxt }).eq("id", osId);
+    if (error) return toast.error(error.message);
+    toast.success("Notas salvas");
+    qc.invalidateQueries({ queryKey: ["os", osId] });
+  }
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <Card>
+        <CardHeader><CardTitle>Fotos dos 4 lados</CardTitle></CardHeader>
+        <CardContent className="grid grid-cols-2 gap-3">
+          {lados.map((lado) => {
+            const foto = fotos.find((f) => f.lado === lado);
+            return (
+              <div key={lado} className="space-y-1">
+                <Label className="text-xs">{lado}</Label>
+                {foto ? (
+                  <img src={foto.url} alt={lado} className="w-full h-32 object-cover rounded border" />
+                ) : (
+                  <label className="flex flex-col items-center justify-center h-32 border-2 border-dashed border-border rounded cursor-pointer hover:bg-muted">
+                    <Camera className="h-6 w-6 text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground mt-1">
+                      {uploading === lado ? "Enviando..." : "Adicionar"}
+                    </span>
+                    <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => handleUpload(lado, e.target.files?.[0] ?? null)} />
+                  </label>
+                )}
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>Sintomas e avarias</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <div>
+            <Label>Sintomas relatados</Label>
+            <Textarea rows={3} value={sintomasTxt} onChange={(e) => setSintomasTxt(e.target.value)} />
+          </div>
+          <div>
+            <Label>Avarias visíveis</Label>
+            <Textarea rows={5} value={avariasTxt} onChange={(e) => setAvariasTxt(e.target.value)} placeholder="Risco na porta, amassado no para-choque..." />
+          </div>
+          <Button onClick={saveNotes} className="w-full">Salvar</Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function OrcamentoPanel({ osId, itens }: { osId: string; itens: any[] }) {
+  const qc = useQueryClient();
+  const [nome, setNome] = useState("");
+  const [valor, setValor] = useState("");
+
+  async function addItem() {
+    if (!nome || !valor) return;
+    const oficina_id = await getOficinaId();
+    const { error } = await supabase.from("itens_orcamento").insert({ oficina_id, os_id: osId, nome_item: nome, valor: +valor });
+    if (error) return toast.error(error.message);
+    setNome(""); setValor("");
+    qc.invalidateQueries({ queryKey: ["itens", osId] });
+  }
+
+  async function updateStatus(itemId: string, status_item: string) {
+    await supabase.from("itens_orcamento").update({ status_item }).eq("id", itemId);
+    qc.invalidateQueries({ queryKey: ["itens", osId] });
+  }
+
+  async function uploadFoto(itemId: string, field: "foto_antiga_url" | "foto_nova_url", file: File | null) {
+    if (!file) return;
+    try {
+      const url = await uploadEvidence(file, `itens/${osId}/${itemId}-${field}`);
+      const patch = field === "foto_antiga_url" ? { foto_antiga_url: url } : { foto_nova_url: url };
+      await supabase.from("itens_orcamento").update(patch).eq("id", itemId);
+      qc.invalidateQueries({ queryKey: ["itens", osId] });
+      toast.success("Foto salva");
+    } catch (e: any) { toast.error(e.message); }
+  }
+
+  const total = itens.filter((i) => i.status_item === "Aprovado").reduce((s, i) => s + Number(i.valor), 0);
+
+  return (
+    <Card>
+      <CardHeader><CardTitle>Itens do orçamento</CardTitle></CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex gap-2">
+          <Input placeholder="Nome do serviço/peça" value={nome} onChange={(e) => setNome(e.target.value)} />
+          <Input type="number" step="0.01" placeholder="Valor" className="w-32" value={valor} onChange={(e) => setValor(e.target.value)} />
+          <Button onClick={addItem}>Adicionar</Button>
+        </div>
+
+        {itens.length === 0 && <p className="text-sm text-muted-foreground">Nenhum item ainda.</p>}
+
+        <div className="space-y-3">
+          {itens.map((i) => (
+            <div key={i.id} className="border border-border rounded-lg p-3 grid gap-3 md:grid-cols-[1fr_auto_auto_auto]">
+              <div>
+                <div className="font-medium">{i.nome_item}</div>
+                <div className="text-sm text-muted-foreground">R$ {Number(i.valor).toFixed(2)}</div>
+              </div>
+              <FotoUpload label="Antes" url={i.foto_antiga_url} onFile={(f) => uploadFoto(i.id, "foto_antiga_url", f)} />
+              <FotoUpload label="Depois" url={i.foto_nova_url} onFile={(f) => uploadFoto(i.id, "foto_nova_url", f)} />
+              <Select value={i.status_item} onValueChange={(v) => updateStatus(i.id, v)}>
+                <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Aguardando Aprovação">Aguardando</SelectItem>
+                  <SelectItem value="Aprovado">Aprovado</SelectItem>
+                  <SelectItem value="Recusado">Recusado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          ))}
+        </div>
+
+        <div className="pt-3 border-t border-border flex items-center justify-between">
+          <span className="text-muted-foreground">Total aprovado</span>
+          <span className="text-2xl font-bold" style={{ fontFamily: "Space Grotesk, sans-serif" }}>
+            R$ {total.toFixed(2)}
+          </span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function FotoUpload({ label, url, onFile }: { label: string; url: string | null; onFile: (f: File | null) => void }) {
+  return (
+    <label className="flex flex-col items-center justify-center w-24 h-24 border border-dashed border-border rounded cursor-pointer hover:bg-muted overflow-hidden">
+      {url ? (
+        <img src={url} alt={label} className="w-full h-full object-cover" />
+      ) : (
+        <>
+          <ImagePlus className="h-5 w-5 text-muted-foreground" />
+          <span className="text-[10px] text-muted-foreground mt-1">{label}</span>
+        </>
+      )}
+      <input type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
+    </label>
+  );
+}
+
+function FinanceiroPanel({ osId, itens, financeiro }: { osId: string; itens: any[]; financeiro: any }) {
+  const qc = useQueryClient();
+  const total = itens.filter((i) => i.status_item === "Aprovado").reduce((s, i) => s + Number(i.valor), 0);
+  const [venc, setVenc] = useState<string>("");
+
+  async function criar(prazo: "Nenhuma" | "Aguardando Aprovação") {
+    const oficina_id = await getOficinaId();
+    const { error } = await supabase.from("financeiro_receber").insert({
+      oficina_id, os_id: osId, valor_total: total,
+      data_vencimento: prazo === "Aguardando Aprovação" && venc ? venc : null,
+      solicitacao_prazo: prazo,
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Cobrança criada");
+    qc.invalidateQueries({ queryKey: ["financeiro", osId] });
+  }
+
+  async function pagar() {
+    await supabase.from("financeiro_receber").update({ status_pagamento: "Pago" }).eq("id", financeiro.id);
+    qc.invalidateQueries({ queryKey: ["financeiro", osId] });
+  }
+
+  async function decidePrazo(decisao: "Aprovada" | "Recusada") {
+    await supabase.from("financeiro_receber").update({ solicitacao_prazo: decisao }).eq("id", financeiro.id);
+    qc.invalidateQueries({ queryKey: ["financeiro", osId] });
+  }
+
+  return (
+    <Card>
+      <CardHeader><CardTitle>Financeiro</CardTitle></CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex items-center justify-between p-4 rounded-lg bg-muted">
+          <span>Total a cobrar</span>
+          <span className="text-2xl font-bold">R$ {total.toFixed(2)}</span>
+        </div>
+
+        {!financeiro ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            <Button onClick={() => criar("Nenhuma")} disabled={total === 0}>Cobrar à vista</Button>
+            <div className="flex gap-2">
+              <Input type="date" value={venc} onChange={(e) => setVenc(e.target.value)} />
+              <Button variant="outline" onClick={() => criar("Aguardando Aprovação")} disabled={total === 0 || !venc}>Solicitar prazo</Button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex gap-2 flex-wrap">
+              <Badge>Status: {financeiro.status_pagamento}</Badge>
+              <Badge variant="secondary">Prazo: {financeiro.solicitacao_prazo}</Badge>
+              {financeiro.data_vencimento && <Badge variant="outline">Vence: {financeiro.data_vencimento}</Badge>}
+            </div>
+            {financeiro.solicitacao_prazo === "Aguardando Aprovação" && (
+              <div className="flex gap-2">
+                <Button size="sm" onClick={() => decidePrazo("Aprovada")}>Aprovar prazo</Button>
+                <Button size="sm" variant="destructive" onClick={() => decidePrazo("Recusada")}>Recusar</Button>
+              </div>
+            )}
+            {financeiro.status_pagamento !== "Pago" && (
+              <Button onClick={pagar}>Marcar como pago</Button>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
