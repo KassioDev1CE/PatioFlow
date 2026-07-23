@@ -11,7 +11,19 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import {
   Shield, Building2, Users, ClipboardList, Eye, DollarSign, TrendingUp, Package,
   AlertTriangle, Search, ShieldCheck, ShieldOff, Loader2, Lock, History, Download,
+  Plus, Pencil, Trash2, Power, PowerOff, ArrowRightLeft, UserX,
 } from "lucide-react";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader,
+  DialogTitle, DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSession, saudacao } from "@/lib/session";
 import { toast } from "sonner";
 
@@ -230,6 +242,7 @@ function MetricsGrid({ m }: { m: any }) {
 }
 
 function OficinasTab() {
+  const qc = useQueryClient();
   const { data: oficinas = [], isLoading } = useQuery({
     queryKey: ["admin-oficinas"],
     queryFn: async () => {
@@ -239,14 +252,66 @@ function OficinasTab() {
     },
   });
   const [q, setQ] = useState("");
+  const [novoNome, setNovoNome] = useState("");
+  const [editando, setEditando] = useState<any>(null);
+
+  const criar = useMutation({
+    mutationFn: async (nome: string) => {
+      const { error } = await (supabase.rpc as any)("admin_criar_oficina", { _nome: nome });
+      if (error) throw error;
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-oficinas"] }); setNovoNome(""); toast.success("Oficina criada"); },
+    onError: (e: any) => toast.error(e.message ?? "Erro ao criar"),
+  });
+  const atualizar = useMutation({
+    mutationFn: async (p: { id: string; nome?: string; ativa?: boolean }) => {
+      const { error } = await (supabase.rpc as any)("admin_atualizar_oficina", {
+        _oficina_id: p.id, _nome: p.nome ?? null, _ativa: p.ativa ?? null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-oficinas"] }); setEditando(null); toast.success("Oficina atualizada"); },
+    onError: (e: any) => toast.error(e.message ?? "Erro"),
+  });
+  const excluir = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await (supabase.rpc as any)("admin_excluir_oficina", { _oficina_id: id });
+      if (error) throw error;
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-oficinas"] }); toast.success("Oficina excluída"); },
+    onError: (e: any) => toast.error(e.message ?? "Erro ao excluir"),
+  });
+
   const rows = useMemo(() => (oficinas as any[]).filter((o) => o.nome?.toLowerCase().includes(q.toLowerCase())), [oficinas, q]);
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2 flex-wrap">
         <CardTitle>Oficinas ({oficinas.length})</CardTitle>
-        <div className="relative">
-          <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Buscar oficina..." value={q} onChange={(e) => setQ(e.target.value)} className="pl-8 w-64" />
+        <div className="flex gap-2 items-center flex-wrap">
+          <div className="relative">
+            <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input placeholder="Buscar oficina..." value={q} onChange={(e) => setQ(e.target.value)} className="pl-8 w-64" />
+          </div>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button size="sm"><Plus className="h-4 w-4 mr-1" /> Nova oficina</Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Nova oficina</DialogTitle>
+                <DialogDescription>Crie um novo tenant. Você poderá vincular um dono depois pela aba Usuários.</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-2">
+                <Label>Nome da oficina</Label>
+                <Input value={novoNome} onChange={(e) => setNovoNome(e.target.value)} placeholder="Ex.: Auto Center Central" />
+              </div>
+              <DialogFooter>
+                <Button disabled={!novoNome.trim() || criar.isPending} onClick={() => criar.mutate(novoNome.trim())}>
+                  {criar.isPending ? "Criando..." : "Criar"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       </CardHeader>
       <CardContent>
@@ -254,22 +319,78 @@ function OficinasTab() {
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow><TableHead>Oficina</TableHead><TableHead>Criada em</TableHead><TableHead className="text-right">Membros</TableHead><TableHead className="text-right">OS</TableHead></TableRow>
+                <TableRow>
+                  <TableHead>Oficina</TableHead>
+                  <TableHead>Criada em</TableHead>
+                  <TableHead className="text-right">Membros</TableHead>
+                  <TableHead className="text-right">OS</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
+                </TableRow>
               </TableHeader>
               <TableBody>
                 {rows.map((o: any) => (
                   <TableRow key={o.id}>
-                    <TableCell className="font-medium">{o.nome}</TableCell>
+                    <TableCell className="font-medium">
+                      {o.nome}
+                      {o.ativa === false && <Badge variant="destructive" className="ml-2 text-[10px]">inativa</Badge>}
+                    </TableCell>
                     <TableCell className="text-muted-foreground">{new Date(o.criada_em).toLocaleDateString("pt-BR")}</TableCell>
                     <TableCell className="text-right">{o.total_membros}</TableCell>
                     <TableCell className="text-right">{o.total_os}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex gap-1 justify-end">
+                        <Button size="icon" variant="ghost" title="Renomear" onClick={() => setEditando(o)}>
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button size="icon" variant="ghost" title={o.ativa === false ? "Ativar" : "Desativar"}
+                          onClick={() => atualizar.mutate({ id: o.id, ativa: !(o.ativa !== false) })}>
+                          {o.ativa === false ? <Power className="h-3.5 w-3.5" /> : <PowerOff className="h-3.5 w-3.5" />}
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button size="icon" variant="ghost" title="Excluir"><Trash2 className="h-3.5 w-3.5 text-destructive" /></Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Excluir "{o.nome}"?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Esta ação é permanente e apagará todos os dados vinculados (usuários, OS, peças, financeiro).
+                                Se houver dados, considere <b>desativar</b> a oficina em vez de excluir.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => excluir.mutate(o.id)} className="bg-destructive text-destructive-foreground">
+                                Excluir permanentemente
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </TableCell>
                   </TableRow>
                 ))}
-                {rows.length === 0 && <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground py-6">Nenhuma oficina encontrada.</TableCell></TableRow>}
+                {rows.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-6">Nenhuma oficina encontrada.</TableCell></TableRow>}
               </TableBody>
             </Table>
           </div>
         )}
+
+        <Dialog open={!!editando} onOpenChange={(v) => !v && setEditando(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Renomear oficina</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-2">
+              <Label>Nome</Label>
+              <Input value={editando?.nome ?? ""} onChange={(e) => setEditando({ ...editando, nome: e.target.value })} />
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditando(null)}>Cancelar</Button>
+              <Button onClick={() => atualizar.mutate({ id: editando.id, nome: editando.nome })}>Salvar</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </CardContent>
     </Card>
   );
@@ -278,11 +399,20 @@ function OficinasTab() {
 function UsuariosTab({ meId }: { meId: string }) {
   const qc = useQueryClient();
   const [q, setQ] = useState("");
+  const [movendo, setMovendo] = useState<any>(null);
+  const [novaOficina, setNovaOficina] = useState<string>("");
   const { data: usuarios = [], isLoading } = useQuery({
     queryKey: ["admin-usuarios"],
     queryFn: async () => {
       const { data, error } = await (supabase.rpc as any)("admin_listar_usuarios");
       if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const { data: oficinas = [] } = useQuery({
+    queryKey: ["admin-oficinas"],
+    queryFn: async () => {
+      const { data } = await (supabase.rpc as any)("admin_listar_oficinas");
       return data ?? [];
     },
   });
@@ -296,6 +426,22 @@ function UsuariosTab({ meId }: { meId: string }) {
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-usuarios"] }); toast.success("Papel atualizado"); },
     onError: (e: any) => toast.error(e.message ?? "Falha ao atualizar"),
+  });
+  const mover = useMutation({
+    mutationFn: async (p: { userId: string; oficinaId: string }) => {
+      const { error } = await (supabase.rpc as any)("admin_mover_usuario", { _user_id: p.userId, _oficina_id: p.oficinaId });
+      if (error) throw error;
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-usuarios"] }); setMovendo(null); toast.success("Usuário transferido"); },
+    onError: (e: any) => toast.error(e.message ?? "Falha"),
+  });
+  const excluirUser = useMutation({
+    mutationFn: async (userId: string) => {
+      const { error } = await (supabase.rpc as any)("admin_excluir_usuario", { _user_id: userId });
+      if (error) throw error;
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-usuarios"] }); toast.success("Usuário excluído"); },
+    onError: (e: any) => toast.error(e.message ?? "Falha"),
   });
 
   const rows = useMemo(() => (usuarios as any[]).filter((u) => {
@@ -349,14 +495,40 @@ function UsuariosTab({ meId }: { meId: string }) {
                         {u.ultimo_login ? new Date(u.ultimo_login).toLocaleString("pt-BR") : "nunca"}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          size="sm"
-                          variant={isSuper ? "outline" : "default"}
-                          disabled={isSelf || toggle.isPending}
-                          onClick={() => toggle.mutate({ userId: u.user_id, role: "super_admin", conceder: !isSuper })}
-                        >
-                          {isSuper ? <><ShieldOff className="h-3 w-3 mr-1" />Remover admin</> : <><ShieldCheck className="h-3 w-3 mr-1" />Tornar admin</>}
-                        </Button>
+                        <div className="flex gap-1 justify-end flex-wrap">
+                          <Button size="sm" variant={isSuper ? "outline" : "secondary"}
+                            disabled={isSelf || toggle.isPending}
+                            onClick={() => toggle.mutate({ userId: u.user_id, role: "super_admin", conceder: !isSuper })}>
+                            {isSuper ? <ShieldOff className="h-3 w-3 mr-1" /> : <ShieldCheck className="h-3 w-3 mr-1" />}
+                            {isSuper ? "Rem. admin" : "Admin"}
+                          </Button>
+                          <Button size="sm" variant="outline" disabled={isSelf}
+                            onClick={() => { setMovendo(u); setNovaOficina(u.oficina_id ?? ""); }}>
+                            <ArrowRightLeft className="h-3 w-3 mr-1" /> Mover
+                          </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button size="sm" variant="outline" disabled={isSelf}>
+                                <UserX className="h-3 w-3 mr-1 text-destructive" /> Excluir
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Excluir {u.nome || u.email}?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  O usuário perderá acesso ao sistema imediatamente. Esta ação é permanente.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction className="bg-destructive text-destructive-foreground"
+                                  onClick={() => excluirUser.mutate(u.user_id)}>
+                                  Excluir usuário
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -366,6 +538,35 @@ function UsuariosTab({ meId }: { meId: string }) {
             </Table>
           </div>
         )}
+
+        <Dialog open={!!movendo} onOpenChange={(v) => !v && setMovendo(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Transferir {movendo?.nome || movendo?.email}</DialogTitle>
+              <DialogDescription>
+                Escolha a oficina de destino. Os papéis do usuário serão reatribuídos à nova oficina.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-2">
+              <Label>Oficina de destino</Label>
+              <Select value={novaOficina} onValueChange={setNovaOficina}>
+                <SelectTrigger><SelectValue placeholder="Selecione uma oficina" /></SelectTrigger>
+                <SelectContent>
+                  {(oficinas as any[]).map((o) => (
+                    <SelectItem key={o.id} value={o.id}>{o.nome}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setMovendo(null)}>Cancelar</Button>
+              <Button disabled={!novaOficina || mover.isPending}
+                onClick={() => mover.mutate({ userId: movendo.user_id, oficinaId: novaOficina })}>
+                {mover.isPending ? "Movendo..." : "Confirmar transferência"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </CardContent>
     </Card>
   );

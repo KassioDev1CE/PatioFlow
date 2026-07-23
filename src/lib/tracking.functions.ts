@@ -113,9 +113,11 @@ export const decidirItem = createServerFn({ method: "POST" })
       placa: z.string().min(3),
       aprovar: z.boolean(),
       assinaturaDataUrl: z.string().startsWith("data:image/").optional(),
+      selfieDataUrl: z.string().startsWith("data:image/").optional(),
+      metodo: z.enum(["assinatura", "selfie"]).optional(),
     }).parse(data)
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const placa = data.placa.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
 
@@ -138,24 +140,32 @@ export const decidirItem = createServerFn({ method: "POST" })
       throw new Error("Este item já foi decidido");
     }
 
-    // Exige assinatura APENAS na aprovação
-    if (data.aprovar && !data.assinaturaDataUrl) {
-      throw new Error("Assinatura obrigatória para aprovar o item");
+    // Exige prova (assinatura OU selfie) APENAS na aprovação
+    if (data.aprovar && !data.assinaturaDataUrl && !data.selfieDataUrl) {
+      throw new Error("É necessário assinar ou enviar uma selfie para aprovar");
+    }
+
+    async function upload(dataUrl: string, kind: "assinaturas-item" | "selfies-item") {
+      const base64 = dataUrl.split(",")[1];
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      const ext = dataUrl.startsWith("data:image/jpeg") ? "jpg" : "png";
+      const contentType = ext === "jpg" ? "image/jpeg" : "image/png";
+      const path = `${(os as any).oficina_id}/${kind}/${data.itemId}-${Date.now()}.${ext}`;
+      const { error: upErr } = await supabaseAdmin.storage
+        .from("evidencias-oficina").upload(path, bytes, { contentType, upsert: true });
+      if (upErr) throw upErr;
+      const { data: signed } = await supabaseAdmin.storage
+        .from("evidencias-oficina").createSignedUrl(path, 60 * 60 * 24 * 365);
+      return signed?.signedUrl ?? path;
     }
 
     let assinatura_url: string | null = null;
+    let selfie_url: string | null = null;
     if (data.aprovar && data.assinaturaDataUrl) {
-      const base64 = data.assinaturaDataUrl.split(",")[1];
-      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-      const path = `${(os as any).oficina_id}/assinaturas-item/${data.itemId}-${Date.now()}.png`;
-      const { error: upErr } = await supabaseAdmin.storage
-        .from("evidencias-oficina")
-        .upload(path, bytes, { contentType: "image/png", upsert: true });
-      if (upErr) throw upErr;
-      const { data: signed } = await supabaseAdmin.storage
-        .from("evidencias-oficina")
-        .createSignedUrl(path, 60 * 60 * 24 * 365);
-      assinatura_url = signed?.signedUrl ?? path;
+      assinatura_url = await upload(data.assinaturaDataUrl, "assinaturas-item");
+    }
+    if (data.aprovar && data.selfieDataUrl) {
+      selfie_url = await upload(data.selfieDataUrl, "selfies-item");
     }
 
     const patch: any = {
@@ -166,6 +176,14 @@ export const decidirItem = createServerFn({ method: "POST" })
     if (assinatura_url) {
       patch.assinatura_url = assinatura_url;
       patch.assinatura_em = new Date().toISOString();
+    }
+    if (selfie_url) {
+      patch.foto_aprovacao_url = selfie_url;
+      patch.foto_aprovacao_em = new Date().toISOString();
+      try {
+        const ip = (context?.request?.headers?.get?.("x-forwarded-for") ?? "").split(",")[0].trim() || null;
+        if (ip) patch.foto_aprovacao_ip = ip;
+      } catch {}
     }
 
     const { error } = await supabaseAdmin
