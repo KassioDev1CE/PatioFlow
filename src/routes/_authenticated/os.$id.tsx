@@ -12,10 +12,12 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useState } from "react";
-import { Camera, ImagePlus, Sparkles, MessageCircle } from "lucide-react";
+import { Camera, ImagePlus, Sparkles, MessageCircle, FileDown, Clock } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { analisarVistoria } from "@/lib/ai.functions";
 import { waLink, msgOrcamento, msgCobranca } from "@/lib/messaging";
+import { buildTimeline } from "@/lib/timeline";
+import { exportOsPdf } from "@/lib/pdf";
 
 export const Route = createFileRoute("/_authenticated/os/$id")({
   head: () => ({ meta: [{ title: "OS — PatioFlow" }] }),
@@ -75,6 +77,9 @@ function OsDetail() {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <Button size="sm" variant="outline" onClick={() => exportOsPdf({ os, itens, fotos, financeiro })}>
+            <FileDown className="h-4 w-4 mr-1" /> PDF
+          </Button>
           <a
             href={waLink(os.veiculos?.clientes?.whatsapp, `Olá, ${os.veiculos?.clientes?.nome ?? ""}! Sobre o seu ${os.veiculos?.placa}:`)}
             target="_blank"
@@ -97,6 +102,7 @@ function OsDetail() {
           <TabsTrigger value="vistoria">Vistoria</TabsTrigger>
           <TabsTrigger value="orcamento">Orçamento</TabsTrigger>
           <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
+          <TabsTrigger value="timeline">Timeline</TabsTrigger>
         </TabsList>
         <TabsContent value="vistoria" className="mt-4">
           <VistoriaPanel osId={id} fotos={fotos} avarias={os.avarias_texto} sintomas={os.sintomas} />
@@ -107,8 +113,36 @@ function OsDetail() {
         <TabsContent value="financeiro" className="mt-4">
           <FinanceiroPanel osId={id} itens={itens} financeiro={financeiro} os={os} />
         </TabsContent>
+        <TabsContent value="timeline" className="mt-4">
+          <TimelinePanel os={os} itens={itens} financeiro={financeiro} />
+        </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+function TimelinePanel({ os, itens, financeiro }: { os: any; itens: any[]; financeiro: any }) {
+  const events = buildTimeline(os, itens, financeiro);
+  return (
+    <Card>
+      <CardHeader><CardTitle>Linha do tempo</CardTitle></CardHeader>
+      <CardContent>
+        {events.length === 0 ? <p className="text-sm text-muted-foreground">Sem eventos ainda.</p> : (
+          <ol className="relative border-l border-border/60 ml-3 space-y-4">
+            {events.map((e, i) => (
+              <li key={i} className="ml-4">
+                <span className="absolute -left-1.5 mt-1.5 h-3 w-3 rounded-full bg-primary" />
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Clock className="h-3 w-3" /> {new Date(e.at).toLocaleString("pt-BR")}
+                </div>
+                <div className="font-medium">{e.label}</div>
+                {e.detail && <div className="text-sm text-muted-foreground">{e.detail}</div>}
+              </li>
+            ))}
+          </ol>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
