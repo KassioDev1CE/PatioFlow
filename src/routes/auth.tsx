@@ -26,9 +26,7 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [nome, setNome] = useState("");
-  const [oficinaNome, setOficinaNome] = useState("");
   const [codigoConvite, setCodigoConvite] = useState("");
-  const [temConvite, setTemConvite] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -47,6 +45,9 @@ function AuthPage() {
 
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
+    if (!codigoConvite.trim()) {
+      return toast.error("Cadastro requer código de convite. Solicite ao dono da oficina.");
+    }
     setLoading(true);
     const { error } = await supabase.auth.signUp({
       email,
@@ -55,14 +56,13 @@ function AuthPage() {
         emailRedirectTo: window.location.origin,
         data: {
           nome,
-          oficina_nome: oficinaNome || "Minha Oficina",
-          codigo_convite: codigoConvite.trim() || undefined,
+          codigo_convite: codigoConvite.trim(),
         },
       },
     });
     setLoading(false);
     if (error) return toast.error(error.message);
-    toast.success("Conta criada! Faça login.");
+    toast.success("Conta criada! Faça login para acessar a oficina.");
   }
 
   async function handleGoogle() {
@@ -100,17 +100,11 @@ function AuthPage() {
             </TabsContent>
             <TabsContent value="signup">
               <form onSubmit={handleSignUp} className="space-y-3 mt-4">
-                <div><Label>Seu nome</Label><Input required value={nome} onChange={(e) => setNome(e.target.value)} /></div>
-                {!temConvite && (
-                  <div><Label>Nome da oficina</Label><Input required={!temConvite} value={oficinaNome} onChange={(e) => setOficinaNome(e.target.value)} /></div>
-                )}
-                <div className="flex items-center gap-2 text-sm">
-                  <input id="tc" type="checkbox" checked={temConvite} onChange={(e) => setTemConvite(e.target.checked)} />
-                  <label htmlFor="tc" className="text-muted-foreground cursor-pointer">Tenho um código de convite (entrar numa oficina existente)</label>
+                <div className="rounded-md border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
+                  O cadastro é <strong className="text-foreground">exclusivo por convite</strong>. Peça ao dono da sua oficina um código de acesso.
                 </div>
-                {temConvite && (
-                  <div><Label>Código de convite</Label><Input required value={codigoConvite} onChange={(e) => setCodigoConvite(e.target.value.toUpperCase())} placeholder="Ex: MEC-XXXXX" /></div>
-                )}
+                <div><Label>Código de convite</Label><Input required value={codigoConvite} onChange={(e) => setCodigoConvite(e.target.value.toUpperCase())} placeholder="Ex: MEC-XXXXXX" /></div>
+                <div><Label>Seu nome</Label><Input required value={nome} onChange={(e) => setNome(e.target.value)} /></div>
                 <div><Label>E-mail</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
                 <div><Label>Senha</Label><Input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
                 <Button type="submit" className="w-full" disabled={loading}>Criar conta</Button>

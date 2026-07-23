@@ -102,10 +102,13 @@ export type Database = {
           codigo: string
           created_at: string
           criado_por: string
+          email_convidado: string | null
           expira_em: string | null
           id: string
+          nome_convidado: string | null
           oficina_id: string
           role: Database["public"]["Enums"]["app_role"]
+          telefone_convidado: string | null
           usado_em: string | null
           usado_por: string | null
         }
@@ -113,10 +116,13 @@ export type Database = {
           codigo: string
           created_at?: string
           criado_por: string
+          email_convidado?: string | null
           expira_em?: string | null
           id?: string
+          nome_convidado?: string | null
           oficina_id: string
           role?: Database["public"]["Enums"]["app_role"]
+          telefone_convidado?: string | null
           usado_em?: string | null
           usado_por?: string | null
         }
@@ -124,10 +130,13 @@ export type Database = {
           codigo?: string
           created_at?: string
           criado_por?: string
+          email_convidado?: string | null
           expira_em?: string | null
           id?: string
+          nome_convidado?: string | null
           oficina_id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          telefone_convidado?: string | null
           usado_em?: string | null
           usado_por?: string | null
         }
@@ -685,6 +694,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_listar_oficinas: {
+        Args: never
+        Returns: {
+          criada_em: string
+          id: string
+          nome: string
+          total_membros: number
+          total_os: number
+        }[]
+      }
       current_oficina_id: { Args: never; Returns: string }
       dashboard_metrics: {
         Args: never
@@ -711,7 +730,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "owner" | "atendente" | "mecanico"
+      app_role: "owner" | "atendente" | "mecanico" | "super_admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -839,7 +858,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["owner", "atendente", "mecanico"],
+      app_role: ["owner", "atendente", "mecanico", "super_admin"],
     },
   },
 } as const

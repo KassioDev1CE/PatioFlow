@@ -1,10 +1,11 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { Wrench, LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell, Package, Menu, UserCog } from "lucide-react";
+import { Wrench, LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell, Package, Menu, UserCog, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useState, useEffect } from "react";
+import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -21,6 +22,11 @@ function AuthedLayout() {
   const qc = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { data: me } = useSession();
+  const role = me?.role ?? "mecanico";
+  const isMecanico = role === "mecanico";
+  const isSuperAdmin = role === "super_admin";
+  const isOwnerLike = role === "owner" || role === "atendente";
 
   useEffect(() => { setMobileOpen(false); }, [pathname]);
 
@@ -77,21 +83,42 @@ function AuthedLayout() {
             <span className="text-base font-bold tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>
               PatioFlow
             </span>
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Gestão de pátio</span>
+            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              {isSuperAdmin ? "Super Admin" : isMecanico ? "Área do mecânico" : "Gestão de pátio"}
+            </span>
           </div>
         </div>
+        {me?.nome && (
+          <div className="mt-3 text-xs text-muted-foreground truncate">
+            <span className="text-foreground/80 font-medium">{me.nome}</span>
+            <span className="ml-1 opacity-60">· {role}</span>
+          </div>
+        )}
       </div>
       <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
-        <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-widest text-muted-foreground/70">Operação</div>
-        <NavItem to="/dashboard" icon={LayoutDashboard} label="Pátio" />
-        <NavItem to="/os/nova" icon={Plus} label="Nova OS" />
-        <NavItem to="/clientes" icon={Users} label="Clientes" />
-        <NavItem to="/estoque" icon={Package} label="Estoque" badge={alertasCount} />
-        <div className="px-3 pt-4 pb-1 text-[10px] uppercase tracking-widest text-muted-foreground/70">Gestão</div>
-        <NavItem to="/financeiro" icon={Wallet} label="Financeiro" />
-        <NavItem to="/lembretes" icon={Bell} label="Lembretes" />
-        <NavItem to="/relatorios" icon={BarChart3} label="Relatórios" />
-        <NavItem to="/equipe" icon={UserCog} label="Equipe" />
+        {isSuperAdmin ? (
+          <>
+            <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-widest text-muted-foreground/70">Sistema</div>
+            <NavItem to="/admin" icon={Shield} label="Oficinas" />
+          </>
+        ) : (
+          <>
+            <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-widest text-muted-foreground/70">Operação</div>
+            <NavItem to="/dashboard" icon={LayoutDashboard} label={isMecanico ? "Minhas OS" : "Pátio"} />
+            {isOwnerLike && <NavItem to="/os/nova" icon={Plus} label="Nova OS" />}
+            {isOwnerLike && <NavItem to="/clientes" icon={Users} label="Clientes" />}
+            <NavItem to="/estoque" icon={Package} label="Estoque" badge={alertasCount} />
+            {isOwnerLike && (
+              <>
+                <div className="px-3 pt-4 pb-1 text-[10px] uppercase tracking-widest text-muted-foreground/70">Gestão</div>
+                <NavItem to="/financeiro" icon={Wallet} label="Financeiro" />
+                <NavItem to="/lembretes" icon={Bell} label="Lembretes" />
+                <NavItem to="/relatorios" icon={BarChart3} label="Relatórios" />
+              </>
+            )}
+            {role === "owner" && <NavItem to="/equipe" icon={UserCog} label="Equipe" />}
+          </>
+        )}
       </nav>
       <div className="p-3 border-t border-border/60">
         <Button variant="ghost" size="sm" className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground" onClick={signOut}>

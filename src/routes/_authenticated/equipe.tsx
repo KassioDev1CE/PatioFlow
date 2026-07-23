@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { Copy, Users, Plus, Check, ShieldCheck } from "lucide-react";
+import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/equipe")({
   head: () => ({
@@ -31,6 +32,9 @@ function Equipe() {
   const qc = useQueryClient();
   const [role, setRole] = useState<"mecanico" | "atendente">("mecanico");
   const [isOwner, setIsOwner] = useState(false);
+  const [nomeConvidado, setNomeConvidado] = useState("");
+  const [telefoneConvidado, setTelefoneConvidado] = useState("");
+  const [emailConvidado, setEmailConvidado] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -57,6 +61,7 @@ function Equipe() {
   });
 
   async function criar() {
+    if (!nomeConvidado.trim()) return toast.error("Informe o nome do convidado");
     const oficina_id = await getOficinaId();
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) return;
@@ -64,10 +69,14 @@ function Equipe() {
     const expira = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString();
     const { error } = await supabase.from("codigos_convite").insert({
       oficina_id, codigo, role, criado_por: u.user.id, expira_em: expira,
-    });
+      nome_convidado: nomeConvidado.trim(),
+      telefone_convidado: telefoneConvidado.trim() || null,
+      email_convidado: emailConvidado.trim() || null,
+    } as any);
     if (error) return toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["codigos-convite"] });
-    toast.success(`Código ${codigo} criado — válido por 7 dias`);
+    toast.success(`Código ${codigo} criado para ${nomeConvidado} — válido por 7 dias`);
+    setNomeConvidado(""); setTelefoneConvidado(""); setEmailConvidado("");
   }
 
   async function revogar(id: string) {
@@ -99,8 +108,8 @@ function Equipe() {
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><Plus className="h-4 w-4" /> Novo código de convite</CardTitle></CardHeader>
         <CardContent>
-          <div className="flex flex-wrap gap-3 items-end">
-            <div className="min-w-[180px]">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
               <Label>Papel</Label>
               <Select value={role} onValueChange={(v: any) => setRole(v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -110,8 +119,20 @@ function Equipe() {
                 </SelectContent>
               </Select>
             </div>
-            <Button onClick={criar}><Plus className="h-4 w-4 mr-1" /> Gerar código</Button>
+            <div>
+              <Label>Nome completo</Label>
+              <Input value={nomeConvidado} onChange={(e) => setNomeConvidado(e.target.value)} placeholder="Ex: Carlos Silva" />
+            </div>
+            <div>
+              <Label>Telefone (opcional)</Label>
+              <Input value={telefoneConvidado} onChange={(e) => setTelefoneConvidado(e.target.value)} placeholder="(00) 00000-0000" />
+            </div>
+            <div>
+              <Label>E-mail (opcional)</Label>
+              <Input type="email" value={emailConvidado} onChange={(e) => setEmailConvidado(e.target.value)} placeholder="carlos@email.com" />
+            </div>
           </div>
+          <Button onClick={criar} className="mt-4"><Plus className="h-4 w-4 mr-1" /> Gerar código</Button>
         </CardContent>
       </Card>
 
@@ -124,12 +145,19 @@ function Equipe() {
             const expirado = c.expira_em && new Date(c.expira_em) < new Date();
             return (
               <div key={c.id} className="flex flex-wrap items-center justify-between gap-2 p-3 rounded border border-border/60">
-                <div className="flex items-center gap-3 min-w-0">
-                  <code className="font-mono text-sm bg-muted px-2 py-1 rounded">{c.codigo}</code>
-                  <Badge variant="outline">{c.role}</Badge>
-                  {usado ? <Badge variant="secondary" className="gap-1"><Check className="h-3 w-3" /> usado</Badge>
-                    : expirado ? <Badge variant="destructive">expirado</Badge>
-                    : <Badge className="bg-status-ok/20 text-status-ok">disponível</Badge>}
+                <div className="flex flex-col gap-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <code className="font-mono text-sm bg-muted px-2 py-1 rounded">{c.codigo}</code>
+                    <Badge variant="outline">{c.role}</Badge>
+                    {usado ? <Badge variant="secondary" className="gap-1"><Check className="h-3 w-3" /> usado</Badge>
+                      : expirado ? <Badge variant="destructive">expirado</Badge>
+                      : <Badge className="bg-status-ok/20 text-status-ok">disponível</Badge>}
+                  </div>
+                  {c.nome_convidado && (
+                    <div className="text-xs text-muted-foreground">
+                      {c.nome_convidado}{c.telefone_convidado ? ` · ${c.telefone_convidado}` : ""}{c.email_convidado ? ` · ${c.email_convidado}` : ""}
+                    </div>
+                  )}
                 </div>
                 <div className="flex gap-1">
                   {!usado && (
