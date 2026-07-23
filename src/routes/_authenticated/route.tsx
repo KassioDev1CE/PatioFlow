@@ -1,8 +1,10 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { Wrench, LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell, Package } from "lucide-react";
+import { Wrench, LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell, Package, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useState, useEffect } from "react";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -18,6 +20,9 @@ function AuthedLayout() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => { setMobileOpen(false); }, [pathname]);
 
   const { data: alertasCount = 0 } = useQuery({
     queryKey: ["alertas-estoque-count"],
@@ -58,45 +63,70 @@ function AuthedLayout() {
     );
   };
 
-  return (
-    <div className="min-h-screen flex w-full">
-      <aside className="w-64 border-r border-border/60 flex flex-col backdrop-blur-xl" style={{ background: "var(--gradient-surface)" }}>
-        <div className="p-5 border-b border-border/60">
-          <div className="flex items-center gap-2.5">
-            <div
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-primary-foreground shadow-lg"
-              style={{ background: "var(--gradient-primary)", boxShadow: "var(--shadow-elegant)" }}
-            >
-              <Wrench className="h-4.5 w-4.5" />
-            </div>
-            <div className="flex flex-col leading-tight">
-              <span className="text-base font-bold tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>
-                PatioFlow
-              </span>
-              <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Gestão de pátio</span>
-            </div>
+  const SidebarInner = (
+    <>
+      <div className="p-5 border-b border-border/60">
+        <div className="flex items-center gap-2.5">
+          <div
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-primary-foreground shadow-lg"
+            style={{ background: "var(--gradient-primary)", boxShadow: "var(--shadow-elegant)" }}
+          >
+            <Wrench className="h-4.5 w-4.5" />
+          </div>
+          <div className="flex flex-col leading-tight">
+            <span className="text-base font-bold tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>
+              PatioFlow
+            </span>
+            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Gestão de pátio</span>
           </div>
         </div>
-        <nav className="flex-1 p-3 space-y-0.5">
-          <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-widest text-muted-foreground/70">Operação</div>
-          <NavItem to="/dashboard" icon={LayoutDashboard} label="Pátio" />
-          <NavItem to="/os/nova" icon={Plus} label="Nova OS" />
-          <NavItem to="/clientes" icon={Users} label="Clientes" />
-          <NavItem to="/estoque" icon={Package} label="Estoque" badge={alertasCount} />
-          <div className="px-3 pt-4 pb-1 text-[10px] uppercase tracking-widest text-muted-foreground/70">Gestão</div>
-          <NavItem to="/financeiro" icon={Wallet} label="Financeiro" />
-          <NavItem to="/lembretes" icon={Bell} label="Lembretes" />
-          <NavItem to="/relatorios" icon={BarChart3} label="Relatórios" />
-        </nav>
-        <div className="p-3 border-t border-border/60">
-          <Button variant="ghost" size="sm" className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground" onClick={signOut}>
-            <LogOut className="h-4 w-4" /> Sair
-          </Button>
-        </div>
+      </div>
+      <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
+        <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-widest text-muted-foreground/70">Operação</div>
+        <NavItem to="/dashboard" icon={LayoutDashboard} label="Pátio" />
+        <NavItem to="/os/nova" icon={Plus} label="Nova OS" />
+        <NavItem to="/clientes" icon={Users} label="Clientes" />
+        <NavItem to="/estoque" icon={Package} label="Estoque" badge={alertasCount} />
+        <div className="px-3 pt-4 pb-1 text-[10px] uppercase tracking-widest text-muted-foreground/70">Gestão</div>
+        <NavItem to="/financeiro" icon={Wallet} label="Financeiro" />
+        <NavItem to="/lembretes" icon={Bell} label="Lembretes" />
+        <NavItem to="/relatorios" icon={BarChart3} label="Relatórios" />
+      </nav>
+      <div className="p-3 border-t border-border/60">
+        <Button variant="ghost" size="sm" className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground" onClick={signOut}>
+          <LogOut className="h-4 w-4" /> Sair
+        </Button>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="min-h-screen flex w-full">
+      <aside className="hidden md:flex w-64 border-r border-border/60 flex-col backdrop-blur-xl" style={{ background: "var(--gradient-surface)" }}>
+        {SidebarInner}
       </aside>
-      <main className="flex-1 overflow-auto">
-        <Outlet />
-      </main>
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b border-border/60 bg-background/80 backdrop-blur">
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon"><Menu className="h-5 w-5" /></Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="p-0 w-64 flex flex-col" style={{ background: "var(--gradient-surface)" }}>
+              {SidebarInner}
+            </SheetContent>
+          </Sheet>
+          <div className="flex items-center gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md text-primary-foreground" style={{ background: "var(--gradient-primary)" }}>
+              <Wrench className="h-4 w-4" />
+            </div>
+            <span className="font-bold" style={{ fontFamily: "Sora, sans-serif" }}>PatioFlow</span>
+          </div>
+          <div className="w-9" />
+        </header>
+        <main className="flex-1 overflow-auto">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }
