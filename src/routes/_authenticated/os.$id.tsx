@@ -12,8 +12,10 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useState } from "react";
-import { Camera, ImagePlus, Sparkles, MessageCircle, FileDown, Clock, Check } from "lucide-react";
+import { Camera, ImagePlus, Sparkles, MessageCircle, FileDown, Clock, Check, Lock, Search } from "lucide-react";
 import { BarcodeScannerButton } from "@/components/BarcodeScanner";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { buildItemTimeline } from "@/lib/timeline";
 import { useServerFn } from "@tanstack/react-start";
 import { analisarVistoria } from "@/lib/ai.functions";
@@ -39,6 +41,17 @@ function OsDetail() {
         .eq("id", id).single();
       if (error) throw error;
       return data;
+    },
+  });
+
+  const { data: mecanicos = [] } = useQuery({
+    queryKey: ["mecanicos-oficina"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("user_roles")
+        .select("user_id, role, profiles!inner(id, nome)")
+        .in("role", ["mecanico", "owner", "atendente"]);
+      return (data ?? []) as any[];
     },
   });
 
@@ -82,6 +95,16 @@ function OsDetail() {
 
   const waEnv = os.whatsapp_enviado_em ? new Date(os.whatsapp_enviado_em) : null;
 
+  async function atribuirMecanico(userId: string) {
+    const value = userId === "__none__" ? null : userId;
+    const { error } = await supabase.from("ordens_servico").update({ mecanico_id: value }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success(value ? "Mecânico atribuído" : "Atribuição removida");
+    qc.invalidateQueries({ queryKey: ["os", id] });
+  }
+
+  const mecanicoAtual = (mecanicos as any[]).find((m) => m.user_id === (os as any).mecanico_id);
+
   return (
     <div className="p-4 sm:p-6 max-w-6xl">
       <div className="mb-6 flex items-start justify-between gap-4">
@@ -92,8 +115,22 @@ function OsDetail() {
           <p className="text-muted-foreground">
             {os.veiculos?.modelo} — {os.veiculos?.clientes?.nome} · {os.veiculos?.clientes?.whatsapp}
           </p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Mecânico: {mecanicoAtual?.profiles?.nome ?? <span className="italic">não atribuído</span>}
+          </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <Select value={(os as any).mecanico_id ?? "__none__"} onValueChange={atribuirMecanico}>
+            <SelectTrigger className="w-48"><SelectValue placeholder="Atribuir mecânico" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__none__">Sem mecânico</SelectItem>
+              {(mecanicos as any[]).map((m) => (
+                <SelectItem key={m.user_id} value={m.user_id}>
+                  {m.profiles?.nome} <span className="text-xs text-muted-foreground">· {m.role}</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Button size="sm" variant="outline" onClick={() => exportOsPdf({ os, itens, fotos, financeiro })}>
             <FileDown className="h-4 w-4 mr-1" /> PDF
           </Button>
