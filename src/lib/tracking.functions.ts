@@ -2,10 +2,20 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 export const rastrearOS = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => z.object({ placa: z.string().min(3).max(10) }).parse(data))
+  .inputValidator((data: unknown) =>
+    z.object({ placa: z.string().min(3).max(10), userAgent: z.string().optional() }).parse(data)
+  )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const placa = data.placa.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+    // Registra visualização (não bloqueia o retorno em caso de falha)
+    try {
+      await (supabaseAdmin.rpc as any)("registrar_visualizacao_rastreio", {
+        _placa: placa,
+        _user_agent: data.userAgent ?? null,
+      });
+    } catch {}
 
     const { data: veiculo } = await supabaseAdmin
       .from("veiculos")
