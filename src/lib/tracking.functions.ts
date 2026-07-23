@@ -17,7 +17,7 @@ export const rastrearOS = createServerFn({ method: "POST" })
 
     const { data: ordens } = await supabaseAdmin
       .from("ordens_servico")
-      .select("id, status, status_updated_at, created_at, tempo_limite_minutos, sintomas, avarias_texto")
+      .select("id, status, status_updated_at, created_at, tempo_limite_minutos, sintomas, avarias_texto, versao, assinatura_url, assinatura_em")
       .eq("veiculo_id", veiculo.id)
       .order("created_at", { ascending: false })
       .limit(5);
@@ -50,4 +50,47 @@ export const rastrearOS = createServerFn({ method: "POST" })
         financeiro: (financs ?? []).find((f: any) => f.os_id === o.id) ?? null,
       })),
     };
+  });
+
+export const assinarOrcamento = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    z.object({
+      osId: z.string().uuid(),
+      placa: z.string().min(3),
+      assinaturaDataUrl: z.string().startsWith("data:image/"),
+    }).parse(data)
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const placa = data.placa.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+    // Verifica pertencimento da OS ao veículo/placa
+    const { data: os } = await supabaseAdmin
+      .from("ordens_servico")
+      .select("id, oficina_id, veiculos!inner(placa)")
+      .eq("id", data.osId)
+      .maybeSingle();
+    if (!os || (os as any).veiculos?.placa?.toUpperCase().replace(/[^A-Z0-9]/g, "") !== placa) {
+      throw new Error("OS não corresponde à placa informada");
+    }
+
+    // Upload da assinatura (PNG) no bucket
+    const base64 = data.assinaturaDataUrl.split(",")[1];
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const path = `${(os as any).oficina_id}/assinaturas/${data.osId}-${Date.now()}.png`;
+    const { error: upErr } = await supabaseAdmin.storage
+      .from("evidencias-oficina")
+      .upload(path, bytes, { contentType: "image/png", upsert: true });
+    if (upErr) throw upErr;
+    const { data: signed } = await supabaseAdmin.storage
+      .from("evidencias-oficina")
+      .createSignedUrl(path, 60 * 60 * 24 * 365);
+
+    const assinatura_url = signed?.signedUrl ?? path;
+    await supabaseAdmin
+      .from("ordens_servico")
+      .update({ assinatura_url, assinatura_em: new Date().toISOString() })
+      .eq("id", data.osId);
+
+    return { ok: true, assinatura_url };
   });
