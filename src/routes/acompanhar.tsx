@@ -93,6 +93,21 @@ function Acompanhar() {
 
         {result?.encontrado && (
           <div className="mt-8 space-y-4">
+            {result.veiculo.cliente && (
+              <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
+                <p className="text-xs uppercase tracking-widest text-muted-foreground mb-1">Bem-vindo</p>
+                <p className="text-lg font-semibold" style={{ fontFamily: "Sora, sans-serif" }}>
+                  Olá, {String(result.veiculo.cliente).split(" ")[0]} 👋
+                </p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {result.ordens.length === 0
+                    ? "Não há ordens de serviço em andamento para este veículo."
+                    : result.ordens[0]?.status === "Finalizado"
+                    ? "Seu serviço foi finalizado! Confira o histórico abaixo."
+                    : `Seu serviço está em andamento — status atual: ${result.ordens[0]?.status}.`}
+                </p>
+              </div>
+            )}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-xl">
