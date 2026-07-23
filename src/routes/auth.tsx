@@ -27,6 +27,8 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [nome, setNome] = useState("");
   const [oficinaNome, setOficinaNome] = useState("");
+  const [codigoConvite, setCodigoConvite] = useState("");
+  const [temConvite, setTemConvite] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -51,7 +53,11 @@ function AuthPage() {
       password,
       options: {
         emailRedirectTo: window.location.origin,
-        data: { nome, oficina_nome: oficinaNome || "Minha Oficina" },
+        data: {
+          nome,
+          oficina_nome: oficinaNome || "Minha Oficina",
+          codigo_convite: codigoConvite.trim() || undefined,
+        },
       },
     });
     setLoading(false);
@@ -95,7 +101,16 @@ function AuthPage() {
             <TabsContent value="signup">
               <form onSubmit={handleSignUp} className="space-y-3 mt-4">
                 <div><Label>Seu nome</Label><Input required value={nome} onChange={(e) => setNome(e.target.value)} /></div>
-                <div><Label>Nome da oficina</Label><Input required value={oficinaNome} onChange={(e) => setOficinaNome(e.target.value)} /></div>
+                {!temConvite && (
+                  <div><Label>Nome da oficina</Label><Input required={!temConvite} value={oficinaNome} onChange={(e) => setOficinaNome(e.target.value)} /></div>
+                )}
+                <div className="flex items-center gap-2 text-sm">
+                  <input id="tc" type="checkbox" checked={temConvite} onChange={(e) => setTemConvite(e.target.checked)} />
+                  <label htmlFor="tc" className="text-muted-foreground cursor-pointer">Tenho um código de convite (entrar numa oficina existente)</label>
+                </div>
+                {temConvite && (
+                  <div><Label>Código de convite</Label><Input required value={codigoConvite} onChange={(e) => setCodigoConvite(e.target.value.toUpperCase())} placeholder="Ex: MEC-XXXXX" /></div>
+                )}
                 <div><Label>E-mail</Label><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
                 <div><Label>Senha</Label><Input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
                 <Button type="submit" className="w-full" disabled={loading}>Criar conta</Button>
@@ -108,8 +123,11 @@ function AuthPage() {
           <Button variant="outline" className="w-full" onClick={handleGoogle}>
             Continuar com Google
           </Button>
-          <div className="mt-4 text-center text-xs text-muted-foreground">
-            <Link to="/" className="hover:underline">← Voltar para a página inicial</Link>
+          <div className="mt-4 pt-4 border-t border-border flex flex-col gap-2 text-center text-xs">
+            <Link to="/acompanhar" className="text-primary hover:underline font-medium">
+              É cliente? Acompanhe sua OS pela placa →
+            </Link>
+            <Link to="/" className="text-muted-foreground hover:underline">← Voltar para a página inicial</Link>
           </div>
         </CardContent>
       </Card>
