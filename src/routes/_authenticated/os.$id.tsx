@@ -70,7 +70,7 @@ function OsDetail() {
       <div className="mb-6 flex items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>
-            OS · {os.veiculos?.placa}
+            OS · {os.veiculos?.placa} <span className="text-sm text-muted-foreground align-middle">v{os.versao ?? 1}</span>
           </h1>
           <p className="text-muted-foreground">
             {os.veiculos?.modelo} — {os.veiculos?.clientes?.nome} · {os.veiculos?.clientes?.whatsapp}
@@ -88,6 +88,7 @@ function OsDetail() {
             <Button size="sm" variant="outline"><MessageCircle className="h-4 w-4 mr-1" /> WhatsApp</Button>
           </a>
           <Badge>{os.status}</Badge>
+          {os.assinatura_url && <Badge variant="secondary">Assinado</Badge>}
           <Select value={os.status} onValueChange={updateStatus}>
             <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -403,7 +404,7 @@ function FotoUpload({ label, url, onFile }: { label: string; url: string | null;
           <span className="text-[10px] text-muted-foreground mt-1">{label}</span>
         </>
       )}
-      <input type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
+      <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
     </label>
   );
 }
