@@ -129,7 +129,11 @@ export const decidirItem = createServerFn({ method: "POST" })
 
     const { error } = await supabaseAdmin
       .from("itens_orcamento")
-      .update({ status_item: data.aprovar ? "Aprovado" : "Recusado" })
+      .update({
+        status_item: data.aprovar ? "Aprovado" : "Recusado",
+        decidido_por_cliente: true,
+        decidido_em: new Date().toISOString(),
+      })
       .eq("id", data.itemId);
     if (error) throw error;
     return { ok: true };

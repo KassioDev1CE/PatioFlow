@@ -12,8 +12,10 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useState } from "react";
-import { Camera, ImagePlus, Sparkles, MessageCircle, FileDown, Clock, Check } from "lucide-react";
+import { Camera, ImagePlus, Sparkles, MessageCircle, FileDown, Clock, Check, Lock, Search } from "lucide-react";
 import { BarcodeScannerButton } from "@/components/BarcodeScanner";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { buildItemTimeline } from "@/lib/timeline";
 import { useServerFn } from "@tanstack/react-start";
 import { analisarVistoria } from "@/lib/ai.functions";
@@ -39,6 +41,17 @@ function OsDetail() {
         .eq("id", id).single();
       if (error) throw error;
       return data;
+    },
+  });
+
+  const { data: mecanicos = [] } = useQuery({
+    queryKey: ["mecanicos-oficina"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("user_roles")
+        .select("user_id, role, profiles!inner(id, nome)")
+        .in("role", ["mecanico", "owner", "atendente"]);
+      return (data ?? []) as any[];
     },
   });
 
@@ -82,6 +95,16 @@ function OsDetail() {
 
   const waEnv = os.whatsapp_enviado_em ? new Date(os.whatsapp_enviado_em) : null;
 
+  async function atribuirMecanico(userId: string) {
+    const value = userId === "__none__" ? null : userId;
+    const { error } = await supabase.from("ordens_servico").update({ mecanico_id: value }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success(value ? "Mecânico atribuído" : "Atribuição removida");
+    qc.invalidateQueries({ queryKey: ["os", id] });
+  }
+
+  const mecanicoAtual = (mecanicos as any[]).find((m) => m.user_id === (os as any).mecanico_id);
+
   return (
     <div className="p-4 sm:p-6 max-w-6xl">
       <div className="mb-6 flex items-start justify-between gap-4">
@@ -92,8 +115,22 @@ function OsDetail() {
           <p className="text-muted-foreground">
             {os.veiculos?.modelo} — {os.veiculos?.clientes?.nome} · {os.veiculos?.clientes?.whatsapp}
           </p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Mecânico: {mecanicoAtual?.profiles?.nome ?? <span className="italic">não atribuído</span>}
+          </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <Select value={(os as any).mecanico_id ?? "__none__"} onValueChange={atribuirMecanico}>
+            <SelectTrigger className="w-48"><SelectValue placeholder="Atribuir mecânico" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__none__">Sem mecânico</SelectItem>
+              {(mecanicos as any[]).map((m) => (
+                <SelectItem key={m.user_id} value={m.user_id}>
+                  {m.profiles?.nome} <span className="text-xs text-muted-foreground">· {m.role}</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Button size="sm" variant="outline" onClick={() => exportOsPdf({ os, itens, fotos, financeiro })}>
             <FileDown className="h-4 w-4 mr-1" /> PDF
           </Button>
@@ -392,11 +429,14 @@ function OrcamentoPanel({ osId, itens, os }: { osId: string; itens: any[]; os: a
   const [valor, setValor] = useState("");
   const [pecaId, setPecaId] = useState<string>("");
   const [qtd, setQtd] = useState("1");
+  const [pecaOpen, setPecaOpen] = useState(false);
 
   const { data: pecas = [] } = useQuery({
     queryKey: ["pecas"],
     queryFn: async () => (await supabase.from("pecas").select("id, nome, preco_venda, estoque_atual, codigo_barras, sku").order("nome")).data ?? [],
   });
+
+  const pecaSelecionada: any = pecas.find((x: any) => x.id === pecaId);
 
   function onBarcode(code: string) {
     const p: any = pecas.find((x: any) => x.codigo_barras === code || x.sku === code);
@@ -460,16 +500,48 @@ function OrcamentoPanel({ osId, itens, os }: { osId: string; itens: any[]; os: a
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-2 md:grid-cols-[1fr_1fr_90px_90px_auto]">
-          <Select value={pecaId} onValueChange={setPecaId}>
-            <SelectTrigger><SelectValue placeholder="Peça do estoque (opcional)" /></SelectTrigger>
-            <SelectContent>
-              {pecas.map((p: any) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.nome} — R$ {Number(p.preco_venda).toFixed(2)} · {p.estoque_atual} em estoque
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Popover open={pecaOpen} onOpenChange={setPecaOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" role="combobox" className="justify-between font-normal truncate">
+                <span className="truncate max-w-[calc(100%-1.5rem)] text-left">
+                  {pecaSelecionada
+                    ? `${pecaSelecionada.nome} — R$ ${Number(pecaSelecionada.preco_venda).toFixed(2)}`
+                    : "Peça do estoque (opcional)"}
+                </span>
+                <Search className="h-4 w-4 opacity-50 shrink-0 ml-2" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="p-0 w-[min(90vw,26rem)]" align="start">
+              <Command>
+                <CommandInput placeholder="Buscar por nome, SKU ou código..." />
+                <CommandList>
+                  <CommandEmpty>Nenhuma peça encontrada.</CommandEmpty>
+                  <CommandGroup>
+                    {pecaId && (
+                      <CommandItem value="__clear__" onSelect={() => { setPecaId(""); setPecaOpen(false); }}>
+                        <span className="text-muted-foreground">Limpar seleção</span>
+                      </CommandItem>
+                    )}
+                    {pecas.map((p: any) => (
+                      <CommandItem
+                        key={p.id}
+                        value={`${p.nome} ${p.sku ?? ""} ${p.codigo_barras ?? ""}`}
+                        onSelect={() => { setPecaId(p.id); setPecaOpen(false); }}
+                      >
+                        <div className="flex flex-col min-w-0 flex-1">
+                          <span className="truncate">{p.nome}</span>
+                          <span className="text-[11px] text-muted-foreground truncate">
+                            R$ {Number(p.preco_venda).toFixed(2)} · {p.estoque_atual} em estoque
+                            {p.sku ? ` · ${p.sku}` : ""}
+                          </span>
+                        </div>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
           <Input placeholder="ou serviço avulso" value={nome} onChange={(e) => setNome(e.target.value)} disabled={!!pecaId} />
           <Input type="number" step="0.01" placeholder="Valor" value={valor} onChange={(e) => setValor(e.target.value)} disabled={!!pecaId} />
           <Input type="number" min="1" placeholder="Qtd" value={qtd} onChange={(e) => setQtd(e.target.value)} />
@@ -501,20 +573,26 @@ function OrcamentoPanel({ osId, itens, os }: { osId: string; itens: any[]; os: a
 function ItemRow({ item, onStatus, onFoto }: { item: any; onStatus: (id: string, s: string) => void; onFoto: (id: string, f: "foto_antiga_url" | "foto_nova_url", file: File | null) => void }) {
   const [open, setOpen] = useState(false);
   const events = buildItemTimeline(item);
+  const travado = !!item.decidido_por_cliente;
   return (
     <div className="border border-border rounded-lg p-3 space-y-2">
       <div className="grid gap-3 md:grid-cols-[1fr_auto_auto_auto]">
         <div>
-          <div className="font-medium">{item.nome_item}</div>
+          <div className="font-medium truncate">{item.nome_item}</div>
           <div className="text-sm text-muted-foreground">
             R$ {Number(item.valor).toFixed(2)} {item.quantidade > 1 && `· ${item.quantidade} un`}
             {item.peca_id && <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-primary/15 text-primary">estoque</span>}
+            {travado && (
+              <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-status-warn/15 text-status-warn inline-flex items-center gap-1">
+                <Lock className="h-3 w-3" /> decidido pelo cliente
+              </span>
+            )}
           </div>
         </div>
         <FotoUpload label="Antes" url={item.foto_antiga_url} onFile={(f) => onFoto(item.id, "foto_antiga_url", f)} />
         <FotoUpload label="Depois" url={item.foto_nova_url} onFile={(f) => onFoto(item.id, "foto_nova_url", f)} />
-        <Select value={item.status_item} onValueChange={(v) => onStatus(item.id, v)}>
-          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+        <Select value={item.status_item} onValueChange={(v) => onStatus(item.id, v)} disabled={travado}>
+          <SelectTrigger className="w-44" disabled={travado}><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="Aguardando Aprovação">Aguardando</SelectItem>
             <SelectItem value="Aprovado">Aprovado</SelectItem>

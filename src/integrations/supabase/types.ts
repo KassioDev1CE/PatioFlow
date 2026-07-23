@@ -97,6 +97,50 @@ export type Database = {
           },
         ]
       }
+      codigos_convite: {
+        Row: {
+          codigo: string
+          created_at: string
+          criado_por: string
+          expira_em: string | null
+          id: string
+          oficina_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          usado_em: string | null
+          usado_por: string | null
+        }
+        Insert: {
+          codigo: string
+          created_at?: string
+          criado_por: string
+          expira_em?: string | null
+          id?: string
+          oficina_id: string
+          role?: Database["public"]["Enums"]["app_role"]
+          usado_em?: string | null
+          usado_por?: string | null
+        }
+        Update: {
+          codigo?: string
+          created_at?: string
+          criado_por?: string
+          expira_em?: string | null
+          id?: string
+          oficina_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          usado_em?: string | null
+          usado_por?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "codigos_convite_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       financeiro_receber: {
         Row: {
           created_at: string
@@ -147,8 +191,11 @@ export type Database = {
       }
       itens_orcamento: {
         Row: {
+          atualizado_por: string | null
           baixado_estoque: boolean
           created_at: string
+          decidido_em: string | null
+          decidido_por_cliente: boolean
           foto_antiga_url: string | null
           foto_nova_url: string | null
           id: string
@@ -158,11 +205,15 @@ export type Database = {
           peca_id: string | null
           quantidade: number
           status_item: string
+          updated_at: string
           valor: number
         }
         Insert: {
+          atualizado_por?: string | null
           baixado_estoque?: boolean
           created_at?: string
+          decidido_em?: string | null
+          decidido_por_cliente?: boolean
           foto_antiga_url?: string | null
           foto_nova_url?: string | null
           id?: string
@@ -172,11 +223,15 @@ export type Database = {
           peca_id?: string | null
           quantidade?: number
           status_item?: string
+          updated_at?: string
           valor?: number
         }
         Update: {
+          atualizado_por?: string | null
           baixado_estoque?: boolean
           created_at?: string
+          decidido_em?: string | null
+          decidido_por_cliente?: boolean
           foto_antiga_url?: string | null
           foto_nova_url?: string | null
           id?: string
@@ -186,6 +241,7 @@ export type Database = {
           peca_id?: string | null
           quantidade?: number
           status_item?: string
+          updated_at?: string
           valor?: number
         }
         Relationships: [
@@ -309,9 +365,11 @@ export type Database = {
           assinatura_em: string | null
           assinatura_url: string | null
           assinatura_vistoria_url: string | null
+          atualizado_por: string | null
           avarias_texto: string | null
           created_at: string
           id: string
+          mecanico_id: string | null
           oficina_id: string
           resumo_ia: string | null
           sintomas: string | null
@@ -326,9 +384,11 @@ export type Database = {
           assinatura_em?: string | null
           assinatura_url?: string | null
           assinatura_vistoria_url?: string | null
+          atualizado_por?: string | null
           avarias_texto?: string | null
           created_at?: string
           id?: string
+          mecanico_id?: string | null
           oficina_id: string
           resumo_ia?: string | null
           sintomas?: string | null
@@ -343,9 +403,11 @@ export type Database = {
           assinatura_em?: string | null
           assinatura_url?: string | null
           assinatura_vistoria_url?: string | null
+          atualizado_por?: string | null
           avarias_texto?: string | null
           created_at?: string
           id?: string
+          mecanico_id?: string | null
           oficina_id?: string
           resumo_ia?: string | null
           sintomas?: string | null
