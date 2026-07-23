@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      alertas_estoque: {
+        Row: {
+          created_at: string
+          estoque_atual: number
+          id: string
+          lido: boolean
+          nivel: string
+          oficina_id: string
+          peca_id: string
+        }
+        Insert: {
+          created_at?: string
+          estoque_atual: number
+          id?: string
+          lido?: boolean
+          nivel: string
+          oficina_id: string
+          peca_id: string
+        }
+        Update: {
+          created_at?: string
+          estoque_atual?: number
+          id?: string
+          lido?: boolean
+          nivel?: string
+          oficina_id?: string
+          peca_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alertas_estoque_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "alertas_estoque_peca_id_fkey"
+            columns: ["peca_id"]
+            isOneToOne: false
+            referencedRelation: "pecas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clientes: {
         Row: {
           created_at: string
@@ -102,6 +147,7 @@ export type Database = {
       }
       itens_orcamento: {
         Row: {
+          baixado_estoque: boolean
           created_at: string
           foto_antiga_url: string | null
           foto_nova_url: string | null
@@ -109,10 +155,13 @@ export type Database = {
           nome_item: string
           oficina_id: string
           os_id: string
+          peca_id: string | null
+          quantidade: number
           status_item: string
           valor: number
         }
         Insert: {
+          baixado_estoque?: boolean
           created_at?: string
           foto_antiga_url?: string | null
           foto_nova_url?: string | null
@@ -120,10 +169,13 @@ export type Database = {
           nome_item: string
           oficina_id: string
           os_id: string
+          peca_id?: string | null
+          quantidade?: number
           status_item?: string
           valor?: number
         }
         Update: {
+          baixado_estoque?: boolean
           created_at?: string
           foto_antiga_url?: string | null
           foto_nova_url?: string | null
@@ -131,6 +183,8 @@ export type Database = {
           nome_item?: string
           oficina_id?: string
           os_id?: string
+          peca_id?: string | null
+          quantidade?: number
           status_item?: string
           valor?: number
         }
@@ -147,6 +201,13 @@ export type Database = {
             columns: ["os_id"]
             isOneToOne: false
             referencedRelation: "ordens_servico"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "itens_orcamento_peca_id_fkey"
+            columns: ["peca_id"]
+            isOneToOne: false
+            referencedRelation: "pecas"
             referencedColumns: ["id"]
           },
         ]
@@ -296,6 +357,53 @@ export type Database = {
             columns: ["veiculo_id"]
             isOneToOne: false
             referencedRelation: "veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pecas: {
+        Row: {
+          created_at: string
+          custo: number
+          estoque_atual: number
+          estoque_minimo: number
+          id: string
+          nome: string
+          oficina_id: string
+          preco_venda: number
+          sku: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          custo?: number
+          estoque_atual?: number
+          estoque_minimo?: number
+          id?: string
+          nome: string
+          oficina_id: string
+          preco_venda?: number
+          sku?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          custo?: number
+          estoque_atual?: number
+          estoque_minimo?: number
+          id?: string
+          nome?: string
+          oficina_id?: string
+          preco_venda?: number
+          sku?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pecas_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
             referencedColumns: ["id"]
           },
         ]
