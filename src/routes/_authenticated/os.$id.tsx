@@ -12,7 +12,9 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useState } from "react";
-import { Camera, ImagePlus, Sparkles, MessageCircle, FileDown, Clock } from "lucide-react";
+import { Camera, ImagePlus, Sparkles, MessageCircle, FileDown, Clock, Check } from "lucide-react";
+import { BarcodeScannerButton } from "@/components/BarcodeScanner";
+import { buildItemTimeline } from "@/lib/timeline";
 import { useServerFn } from "@tanstack/react-start";
 import { analisarVistoria } from "@/lib/ai.functions";
 import { waLink, msgOrcamento, msgCobranca } from "@/lib/messaging";
@@ -73,6 +75,13 @@ function OsDetail() {
     `Olá, ${os.veiculos?.clientes?.nome ?? ""}! Atualização do seu ${os.veiculos?.placa}: status "${os.status}". Acompanhe em: ${trackUrl}`
   );
 
+  async function marcarWhatsappEnviado() {
+    await supabase.from("ordens_servico").update({ whatsapp_enviado_em: new Date().toISOString() }).eq("id", id);
+    qc.invalidateQueries({ queryKey: ["os", id] });
+  }
+
+  const waEnv = os.whatsapp_enviado_em ? new Date(os.whatsapp_enviado_em) : null;
+
   return (
     <div className="p-4 sm:p-6 max-w-6xl">
       <div className="mb-6 flex items-start justify-between gap-4">
@@ -88,9 +97,14 @@ function OsDetail() {
           <Button size="sm" variant="outline" onClick={() => exportOsPdf({ os, itens, fotos, financeiro })}>
             <FileDown className="h-4 w-4 mr-1" /> PDF
           </Button>
-          <a href={waNotify} target="_blank" rel="noopener noreferrer">
+          <a href={waNotify} target="_blank" rel="noopener noreferrer" onClick={marcarWhatsappEnviado}>
             <Button size="sm" variant="outline"><MessageCircle className="h-4 w-4 mr-1" /> Notificar cliente</Button>
           </a>
+          {waEnv && (
+            <Badge variant="secondary" className="gap-1">
+              <Check className="h-3 w-3" /> WhatsApp {waEnv.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+            </Badge>
+          )}
           <Badge>{os.status}</Badge>
           {os.assinatura_url && <Badge variant="secondary">Assinado</Badge>}
           <Select value={os.status} onValueChange={updateStatus}>
