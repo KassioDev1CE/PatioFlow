@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useState } from "react";
-import { AlertTriangle, Package, Plus } from "lucide-react";
+import { AlertTriangle, Package, Plus, Search } from "lucide-react";
 import { BarcodeScannerButton, generateSku } from "@/components/BarcodeScanner";
 import { useSession } from "@/lib/session";
 import { Lock } from "lucide-react";
@@ -29,10 +29,21 @@ function Estoque() {
   const { data: me } = useSession();
   const readOnly = me?.role === "mecanico";
   const [form, setForm] = useState({ nome: "", sku: "", codigo_barras: "", preco_venda: "", custo: "", estoque_atual: "", estoque_minimo: "" });
+  const [busca, setBusca] = useState("");
 
   const { data: pecas = [] } = useQuery({
     queryKey: ["pecas"],
     queryFn: async () => (await supabase.from("pecas").select("*").order("nome")).data ?? [],
+  });
+
+  const pecasFiltradas = (pecas as any[]).filter((p: any) => {
+    if (!busca.trim()) return true;
+    const q = busca.toLowerCase();
+    return (
+      p.nome?.toLowerCase().includes(q) ||
+      p.sku?.toLowerCase().includes(q) ||
+      p.codigo_barras?.toLowerCase().includes(q)
+    );
   });
 
   const { data: alertas = [] } = useQuery({
@@ -133,13 +144,25 @@ function Estoque() {
       )}
 
       <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><Package className="h-4 w-4" /> Peças cadastradas ({pecas.length})</CardTitle></CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between gap-2 flex-wrap">
+          <CardTitle className="flex items-center gap-2"><Package className="h-4 w-4" /> Peças cadastradas ({pecasFiltradas.length}{busca ? ` / ${pecas.length}` : ""})</CardTitle>
+          <div className="relative w-full sm:w-72">
+            <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Buscar por nome, SKU ou código de barras..."
+              className="pl-8"
+            />
+            <BarcodeScannerButton onDetected={(c) => setBusca(c)} label="" />
+          </div>
+        </CardHeader>
         <CardContent>
-          {pecas.length === 0 ? (
+          {pecasFiltradas.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhuma peça cadastrada.</p>
           ) : (
             <div className="space-y-2">
-              {pecas.map((p: any) => {
+              {pecasFiltradas.map((p: any) => {
                 const baixo = p.estoque_atual <= p.estoque_minimo;
                 const zero = p.estoque_atual <= 0;
                 return (
