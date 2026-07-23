@@ -200,7 +200,8 @@ function OrcamentoPanel({ osId, itens }: { osId: string; itens: any[] }) {
     if (!file) return;
     try {
       const url = await uploadEvidence(file, `itens/${osId}/${itemId}-${field}`);
-      await supabase.from("itens_orcamento").update({ [field]: url }).eq("id", itemId);
+      const patch = field === "foto_antiga_url" ? { foto_antiga_url: url } : { foto_nova_url: url };
+      await supabase.from("itens_orcamento").update(patch).eq("id", itemId);
       qc.invalidateQueries({ queryKey: ["itens", osId] });
       toast.success("Foto salva");
     } catch (e: any) { toast.error(e.message); }
