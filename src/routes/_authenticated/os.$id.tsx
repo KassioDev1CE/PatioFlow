@@ -22,6 +22,7 @@ import { analisarVistoria } from "@/lib/ai.functions";
 import { waLink, msgOrcamento, msgCobranca } from "@/lib/messaging";
 import { buildTimeline } from "@/lib/timeline";
 import { exportOsPdf } from "@/lib/pdf";
+import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/os/$id")({
   head: () => ({ meta: [{ title: "OS — PatioFlow" }] }),
@@ -31,6 +32,8 @@ export const Route = createFileRoute("/_authenticated/os/$id")({
 function OsDetail() {
   const { id } = Route.useParams();
   const qc = useQueryClient();
+  const { data: me } = useSession();
+  const podeAtribuir = me?.role === "owner" || me?.role === "atendente" || me?.role === "super_admin";
 
   const { data: os } = useQuery({
     queryKey: ["os", id],
@@ -45,28 +48,26 @@ function OsDetail() {
   });
 
   const { data: mecanicos = [] } = useQuery({
-    queryKey: ["mecanicos-oficina"],
+    queryKey: ["mecanicos-oficina", (os as any)?.oficina_id],
+    enabled: !!os,
     queryFn: async () => {
+      // Apenas usuários com role 'mecanico' vinculados à MESMA oficina da OS.
       const { data: roles } = await supabase
         .from("user_roles")
-        .select("user_id, role")
-        .in("role", ["mecanico", "owner", "atendente"]);
+        .select("user_id, role, oficina_id")
+        .eq("role", "mecanico")
+        .eq("oficina_id", (os as any).oficina_id);
       const ids = Array.from(new Set((roles ?? []).map((r: any) => r.user_id)));
       if (ids.length === 0) return [];
       const { data: profs } = await supabase
         .from("profiles")
-        .select("id, nome")
-        .in("id", ids);
+        .select("id, nome, oficina_id")
+        .in("id", ids)
+        .eq("oficina_id", (os as any).oficina_id);
       const byId = new Map((profs ?? []).map((p: any) => [p.id, p]));
-      // dedupe por user_id, priorizando role != mecanico? Manter todos
-      const seen = new Set<string>();
-      return (roles ?? [])
-        .filter((r: any) => {
-          if (seen.has(r.user_id)) return false;
-          seen.add(r.user_id);
-          return true;
-        })
-        .map((r: any) => ({ user_id: r.user_id, role: r.role, profiles: byId.get(r.user_id) ?? { id: r.user_id, nome: "(sem nome)" } }));
+      return ids
+        .filter((uid) => byId.has(uid))
+        .map((uid) => ({ user_id: uid, role: "mecanico", profiles: byId.get(uid) }));
     },
   });
 
@@ -111,6 +112,7 @@ function OsDetail() {
   const waEnv = os.whatsapp_enviado_em ? new Date(os.whatsapp_enviado_em) : null;
 
   async function atribuirMecanico(userId: string) {
+    if (!podeAtribuir) return toast.error("Apenas atendente ou dono pode alterar o mecânico");
     const value = userId === "__none__" ? null : userId;
     const { error } = await supabase.from("ordens_servico").update({ mecanico_id: value }).eq("id", id);
     if (error) return toast.error(error.message);
@@ -135,15 +137,20 @@ function OsDetail() {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <Select value={(os as any).mecanico_id ?? "__none__"} onValueChange={atribuirMecanico}>
+          <Select value={(os as any).mecanico_id ?? "__none__"} onValueChange={atribuirMecanico} disabled={!podeAtribuir}>
             <SelectTrigger className="w-48"><SelectValue placeholder="Atribuir mecânico" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="__none__">Sem mecânico</SelectItem>
               {(mecanicos as any[]).map((m) => (
                 <SelectItem key={m.user_id} value={m.user_id}>
-                  {m.profiles?.nome} <span className="text-xs text-muted-foreground">· {m.role}</span>
+                  {m.profiles?.nome ?? "(sem nome)"}
                 </SelectItem>
               ))}
+              {(mecanicos as any[]).length === 0 && (
+                <div className="px-2 py-2 text-xs text-muted-foreground">
+                  Nenhum mecânico cadastrado nesta oficina. Convide em <b>Equipe</b>.
+                </div>
+              )}
             </SelectContent>
           </Select>
           <Button size="sm" variant="outline" onClick={() => exportOsPdf({ os, itens, fotos, financeiro })}>
