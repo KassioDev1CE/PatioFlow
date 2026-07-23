@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Wrench, Search, Car, Clock, CheckCircle2, AlertTriangle, PenLine, Eraser, Check, X } from "lucide-react";
+import { Wrench, Search, Car, Clock, CheckCircle2, AlertTriangle, PenLine, Eraser, Check, X, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { buildTimeline } from "@/lib/timeline";
 
@@ -26,10 +26,10 @@ export const Route = createFileRoute("/acompanhar")({
 
 function Acompanhar() {
   const rastrear = useServerFn(rastrearOS);
-  const decidir = useServerFn(decidirItem);
   const [placa, setPlaca] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
+  const [approving, setApproving] = useState<{ osId: string; itemId: string; nome: string } | null>(null);
 
   async function buscar(e?: React.FormEvent) {
     e?.preventDefault();
@@ -166,15 +166,9 @@ function Acompanhar() {
                                   size="sm"
                                   variant="default"
                                   className="h-7 gap-1"
-                                  onClick={async () => {
-                                    try {
-                                      await decidir({ data: { osId: o.id, itemId: i.id, placa: result.veiculo.placa, aprovar: true } });
-                                      toast.success("Item aprovado");
-                                      buscar();
-                                    } catch (e: any) { toast.error(e.message ?? "Falha"); }
-                                  }}
+                                  onClick={() => setApproving({ osId: o.id, itemId: i.id, nome: i.nome_item })}
                                 >
-                                  <Check className="h-3 w-3" /> Aprovar
+                                  <Check className="h-3 w-3" /> Aprovar e assinar
                                 </Button>
                                 <Button
                                   size="sm"
@@ -182,7 +176,8 @@ function Acompanhar() {
                                   className="h-7 gap-1"
                                   onClick={async () => {
                                     try {
-                                      await decidir({ data: { osId: o.id, itemId: i.id, placa: result.veiculo.placa, aprovar: false } });
+                                      const { decidirItem } = await import("@/lib/tracking.functions");
+                                      await decidirItem({ data: { osId: o.id, itemId: i.id, placa: result.veiculo.placa, aprovar: false } });
                                       toast.success("Item recusado");
                                       buscar();
                                     } catch (e: any) { toast.error(e.message ?? "Falha"); }
@@ -190,6 +185,12 @@ function Acompanhar() {
                                 >
                                   <X className="h-3 w-3" /> Recusar
                                 </Button>
+                              </div>
+                            )}
+                            {i.assinatura_url && (
+                              <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                                <ShieldCheck className="h-3 w-3 text-primary" />
+                                Aprovado e assinado{i.assinatura_em ? ` em ${new Date(i.assinatura_em).toLocaleString("pt-BR")}` : ""}
                               </div>
                             )}
                             {(i.foto_antiga_url || i.foto_nova_url) && (
@@ -253,6 +254,83 @@ function Acompanhar() {
           </p>
         )}
       </main>
+      {approving && (
+        <ItemSignatureModal
+          placa={result.veiculo.placa}
+          osId={approving.osId}
+          itemId={approving.itemId}
+          nomeItem={approving.nome}
+          onClose={() => setApproving(null)}
+          onDone={() => { setApproving(null); buscar(); }}
+        />
+      )}
+    </div>
+  );
+}
+
+function ItemSignatureModal({ placa, osId, itemId, nomeItem, onClose, onDone }: {
+  placa: string; osId: string; itemId: string; nomeItem: string; onClose: () => void; onDone: () => void;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [drawing, setDrawing] = useState(false);
+  const [empty, setEmpty] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  function pos(e: React.PointerEvent<HTMLCanvasElement>) {
+    const c = canvasRef.current!; const r = c.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * c.width, y: ((e.clientY - r.top) / r.height) * c.height };
+  }
+  function start(e: React.PointerEvent<HTMLCanvasElement>) {
+    setDrawing(true); const ctx = canvasRef.current!.getContext("2d")!;
+    const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y);
+  }
+  function move(e: React.PointerEvent<HTMLCanvasElement>) {
+    if (!drawing) return; const ctx = canvasRef.current!.getContext("2d")!;
+    ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.strokeStyle = "#111";
+    const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); setEmpty(false);
+  }
+  function end() { setDrawing(false); }
+  function limpar() {
+    const c = canvasRef.current!; c.getContext("2d")!.clearRect(0, 0, c.width, c.height); setEmpty(true);
+  }
+  async function confirmar() {
+    if (empty) return toast.error("Assine antes de aprovar");
+    setSaving(true);
+    try {
+      const dataUrl = canvasRef.current!.toDataURL("image/png");
+      const { decidirItem } = await import("@/lib/tracking.functions");
+      await decidirItem({ data: { osId, itemId, placa, aprovar: true, assinaturaDataUrl: dataUrl } });
+      toast.success("Item aprovado e assinado");
+      onDone();
+    } catch (e: any) { toast.error(e.message ?? "Falha"); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={onClose}>
+      <div className="bg-card border border-border rounded-2xl max-w-lg w-full p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+        <div>
+          <div className="text-xs uppercase tracking-widest text-muted-foreground">Aprovar item</div>
+          <div className="font-semibold" style={{ fontFamily: "Sora, sans-serif" }}>{nomeItem}</div>
+          <p className="text-xs text-muted-foreground mt-1">
+            Sua assinatura autoriza a execução deste item. Ela ficará registrada como prova de aprovação.
+          </p>
+        </div>
+        <canvas
+          ref={canvasRef} width={600} height={200}
+          className="w-full h-44 bg-white border border-border rounded touch-none"
+          onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerLeave={end}
+        />
+        <div className="flex justify-between gap-2">
+          <Button size="sm" variant="ghost" onClick={onClose}>Cancelar</Button>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={limpar}><Eraser className="h-3 w-3 mr-1" /> Limpar</Button>
+            <Button size="sm" onClick={confirmar} disabled={saving}>
+              <Check className="h-3 w-3 mr-1" /> {saving ? "Enviando..." : "Aprovar e assinar"}
+            </Button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

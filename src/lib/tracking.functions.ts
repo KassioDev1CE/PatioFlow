@@ -112,6 +112,7 @@ export const decidirItem = createServerFn({ method: "POST" })
       itemId: z.string().uuid(),
       placa: z.string().min(3),
       aprovar: z.boolean(),
+      assinaturaDataUrl: z.string().startsWith("data:image/").optional(),
     }).parse(data)
   )
   .handler(async ({ data }) => {
@@ -120,7 +121,7 @@ export const decidirItem = createServerFn({ method: "POST" })
 
     const { data: os } = await supabaseAdmin
       .from("ordens_servico")
-      .select("id, veiculos!inner(placa)")
+      .select("id, oficina_id, veiculos!inner(placa)")
       .eq("id", data.osId)
       .maybeSingle();
     if (!os || (os as any).veiculos?.placa?.toUpperCase().replace(/[^A-Z0-9]/g, "") !== placa) {
@@ -137,13 +138,39 @@ export const decidirItem = createServerFn({ method: "POST" })
       throw new Error("Este item já foi decidido");
     }
 
+    // Exige assinatura APENAS na aprovação
+    if (data.aprovar && !data.assinaturaDataUrl) {
+      throw new Error("Assinatura obrigatória para aprovar o item");
+    }
+
+    let assinatura_url: string | null = null;
+    if (data.aprovar && data.assinaturaDataUrl) {
+      const base64 = data.assinaturaDataUrl.split(",")[1];
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      const path = `${(os as any).oficina_id}/assinaturas-item/${data.itemId}-${Date.now()}.png`;
+      const { error: upErr } = await supabaseAdmin.storage
+        .from("evidencias-oficina")
+        .upload(path, bytes, { contentType: "image/png", upsert: true });
+      if (upErr) throw upErr;
+      const { data: signed } = await supabaseAdmin.storage
+        .from("evidencias-oficina")
+        .createSignedUrl(path, 60 * 60 * 24 * 365);
+      assinatura_url = signed?.signedUrl ?? path;
+    }
+
+    const patch: any = {
+      status_item: data.aprovar ? "Aprovado" : "Recusado",
+      decidido_por_cliente: true,
+      decidido_em: new Date().toISOString(),
+    };
+    if (assinatura_url) {
+      patch.assinatura_url = assinatura_url;
+      patch.assinatura_em = new Date().toISOString();
+    }
+
     const { error } = await supabaseAdmin
       .from("itens_orcamento")
-      .update({
-        status_item: data.aprovar ? "Aprovado" : "Recusado",
-        decidido_por_cliente: true,
-        decidido_em: new Date().toISOString(),
-      })
+      .update(patch)
       .eq("id", data.itemId);
     if (error) throw error;
     return { ok: true };

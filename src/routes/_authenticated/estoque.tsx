@@ -11,6 +11,8 @@ import { toast } from "sonner";
 import { useState } from "react";
 import { AlertTriangle, Package, Plus } from "lucide-react";
 import { BarcodeScannerButton, generateSku } from "@/components/BarcodeScanner";
+import { useSession } from "@/lib/session";
+import { Lock } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/estoque")({
   head: () => ({
@@ -24,6 +26,8 @@ export const Route = createFileRoute("/_authenticated/estoque")({
 
 function Estoque() {
   const qc = useQueryClient();
+  const { data: me } = useSession();
+  const readOnly = me?.role === "mecanico";
   const [form, setForm] = useState({ nome: "", sku: "", codigo_barras: "", preco_venda: "", custo: "", estoque_atual: "", estoque_minimo: "" });
 
   const { data: pecas = [] } = useQuery({
@@ -38,6 +42,7 @@ function Estoque() {
   });
 
   async function addPeca() {
+    if (readOnly) return toast.error("Somente atendente e dono podem cadastrar peças");
     if (!form.nome) return toast.error("Nome obrigatório");
     const oficina_id = await getOficinaId();
     const sku = form.sku?.trim() || generateSku();
@@ -58,6 +63,7 @@ function Estoque() {
   }
 
   async function ajustar(id: string, delta: number) {
+    if (readOnly) return toast.error("Você não tem permissão para alterar o estoque");
     const p = pecas.find((x: any) => x.id === id);
     if (!p) return;
     await supabase.from("pecas").update({ estoque_atual: Math.max(0, (p as any).estoque_atual + delta) }).eq("id", id);
@@ -65,6 +71,7 @@ function Estoque() {
   }
 
   async function marcarLido(id: string) {
+    if (readOnly) return;
     await supabase.from("alertas_estoque").update({ lido: true }).eq("id", id);
     qc.invalidateQueries({ queryKey: ["alertas-estoque"] });
   }
@@ -74,6 +81,11 @@ function Estoque() {
       <div>
         <p className="text-xs uppercase tracking-widest text-muted-foreground/80 mb-1">Peças e insumos</p>
         <h1 className="text-3xl font-bold tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>Estoque</h1>
+        {readOnly && (
+          <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
+            <Lock className="h-3 w-3" /> Modo consulta — mecânicos podem apenas visualizar o estoque.
+          </p>
+        )}
       </div>
 
       {alertas.length > 0 && (
@@ -94,6 +106,7 @@ function Estoque() {
         </Card>
       )}
 
+      {!readOnly && (
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><Plus className="h-4 w-4" /> Nova peça</CardTitle></CardHeader>
         <CardContent>
@@ -117,6 +130,7 @@ function Estoque() {
           <Button className="mt-4" onClick={addPeca}>Cadastrar peça</Button>
         </CardContent>
       </Card>
+      )}
 
       <Card>
         <CardHeader><CardTitle className="flex items-center gap-2"><Package className="h-4 w-4" /> Peças cadastradas ({pecas.length})</CardTitle></CardHeader>
@@ -139,8 +153,10 @@ function Estoque() {
                     </Badge>
                     <div className="text-xs text-muted-foreground">mín {p.estoque_minimo}</div>
                     <div className="flex gap-1">
-                      <Button size="sm" variant="outline" onClick={() => ajustar(p.id, -1)}>-</Button>
-                      <Button size="sm" variant="outline" onClick={() => ajustar(p.id, +1)}>+</Button>
+                      {!readOnly && <>
+                        <Button size="sm" variant="outline" onClick={() => ajustar(p.id, -1)}>-</Button>
+                        <Button size="sm" variant="outline" onClick={() => ajustar(p.id, +1)}>+</Button>
+                      </>}
                     </div>
                   </div>
                 );
