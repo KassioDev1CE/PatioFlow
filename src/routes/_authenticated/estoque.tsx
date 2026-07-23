@@ -1,0 +1,144 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { getOficinaId } from "@/lib/patio";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+import { useState } from "react";
+import { AlertTriangle, Package, Plus } from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/estoque")({
+  head: () => ({
+    meta: [
+      { title: "Estoque — PatioFlow" },
+      { name: "description", content: "Controle de peças e alertas de estoque baixo." },
+    ],
+  }),
+  component: Estoque,
+});
+
+function Estoque() {
+  const qc = useQueryClient();
+  const [form, setForm] = useState({ nome: "", sku: "", preco_venda: "", custo: "", estoque_atual: "", estoque_minimo: "" });
+
+  const { data: pecas = [] } = useQuery({
+    queryKey: ["pecas"],
+    queryFn: async () => (await supabase.from("pecas").select("*").order("nome")).data ?? [],
+  });
+
+  const { data: alertas = [] } = useQuery({
+    queryKey: ["alertas-estoque"],
+    queryFn: async () =>
+      (await supabase.from("alertas_estoque").select("*, pecas(nome, sku)").eq("lido", false).order("created_at", { ascending: false })).data ?? [],
+  });
+
+  async function addPeca() {
+    if (!form.nome) return toast.error("Nome obrigatório");
+    const oficina_id = await getOficinaId();
+    const { error } = await supabase.from("pecas").insert({
+      oficina_id,
+      nome: form.nome,
+      sku: form.sku || null,
+      preco_venda: +form.preco_venda || 0,
+      custo: +form.custo || 0,
+      estoque_atual: +form.estoque_atual || 0,
+      estoque_minimo: +form.estoque_minimo || 0,
+    });
+    if (error) return toast.error(error.message);
+    setForm({ nome: "", sku: "", preco_venda: "", custo: "", estoque_atual: "", estoque_minimo: "" });
+    qc.invalidateQueries({ queryKey: ["pecas"] });
+    toast.success("Peça cadastrada");
+  }
+
+  async function ajustar(id: string, delta: number) {
+    const p = pecas.find((x: any) => x.id === id);
+    if (!p) return;
+    await supabase.from("pecas").update({ estoque_atual: Math.max(0, (p as any).estoque_atual + delta) }).eq("id", id);
+    qc.invalidateQueries({ queryKey: ["pecas"] });
+  }
+
+  async function marcarLido(id: string) {
+    await supabase.from("alertas_estoque").update({ lido: true }).eq("id", id);
+    qc.invalidateQueries({ queryKey: ["alertas-estoque"] });
+  }
+
+  return (
+    <div className="p-8 max-w-[1400px] mx-auto space-y-6">
+      <div>
+        <p className="text-xs uppercase tracking-widest text-muted-foreground/80 mb-1">Peças e insumos</p>
+        <h1 className="text-3xl font-bold tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>Estoque</h1>
+      </div>
+
+      {alertas.length > 0 && (
+        <Card className="border-status-late/40 bg-status-late/5">
+          <CardHeader><CardTitle className="flex items-center gap-2 text-status-late"><AlertTriangle className="h-5 w-5" /> Alertas de estoque</CardTitle></CardHeader>
+          <CardContent className="space-y-2">
+            {alertas.map((a: any) => (
+              <div key={a.id} className="flex items-center justify-between p-3 rounded border border-border/60 bg-background/40">
+                <div className="flex items-center gap-3">
+                  <Badge variant={a.nivel === "zerado" ? "destructive" : "secondary"}>{a.nivel === "zerado" ? "ZERADO" : "BAIXO"}</Badge>
+                  <span className="font-medium">{a.pecas?.nome}</span>
+                  <span className="text-sm text-muted-foreground">Estoque: {a.estoque_atual}</span>
+                </div>
+                <Button size="sm" variant="ghost" onClick={() => marcarLido(a.id)}>Marcar como lido</Button>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader><CardTitle className="flex items-center gap-2"><Plus className="h-4 w-4" /> Nova peça</CardTitle></CardHeader>
+        <CardContent>
+          <div className="grid gap-3 md:grid-cols-6">
+            <div className="md:col-span-2"><Label>Nome</Label><Input value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} /></div>
+            <div><Label>SKU</Label><Input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} /></div>
+            <div><Label>Custo</Label><Input type="number" step="0.01" value={form.custo} onChange={(e) => setForm({ ...form, custo: e.target.value })} /></div>
+            <div><Label>Preço</Label><Input type="number" step="0.01" value={form.preco_venda} onChange={(e) => setForm({ ...form, preco_venda: e.target.value })} /></div>
+            <div className="grid grid-cols-2 gap-2">
+              <div><Label>Qtd</Label><Input type="number" value={form.estoque_atual} onChange={(e) => setForm({ ...form, estoque_atual: e.target.value })} /></div>
+              <div><Label>Mín</Label><Input type="number" value={form.estoque_minimo} onChange={(e) => setForm({ ...form, estoque_minimo: e.target.value })} /></div>
+            </div>
+          </div>
+          <Button className="mt-4" onClick={addPeca}>Cadastrar peça</Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader><CardTitle className="flex items-center gap-2"><Package className="h-4 w-4" /> Peças cadastradas ({pecas.length})</CardTitle></CardHeader>
+        <CardContent>
+          {pecas.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhuma peça cadastrada.</p>
+          ) : (
+            <div className="space-y-2">
+              {pecas.map((p: any) => {
+                const baixo = p.estoque_atual <= p.estoque_minimo;
+                const zero = p.estoque_atual <= 0;
+                return (
+                  <div key={p.id} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-4 p-3 rounded border border-border/60">
+                    <div>
+                      <div className="font-medium">{p.nome} {p.sku && <span className="text-xs text-muted-foreground">· {p.sku}</span>}</div>
+                      <div className="text-xs text-muted-foreground">Custo R$ {Number(p.custo).toFixed(2)} · Preço R$ {Number(p.preco_venda).toFixed(2)}</div>
+                    </div>
+                    <Badge variant={zero ? "destructive" : baixo ? "secondary" : "outline"}>
+                      {p.estoque_atual} un {baixo && !zero ? "· baixo" : zero ? "· zerado" : ""}
+                    </Badge>
+                    <div className="text-xs text-muted-foreground">mín {p.estoque_minimo}</div>
+                    <div className="flex gap-1">
+                      <Button size="sm" variant="outline" onClick={() => ajustar(p.id, -1)}>-</Button>
+                      <Button size="sm" variant="outline" onClick={() => ajustar(p.id, +1)}>+</Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
