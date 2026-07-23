@@ -81,7 +81,7 @@ function OsDetail() {
   }
 
   const trackUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/acompanhar?placa=${encodeURIComponent(os.veiculos?.placa ?? "")}`
+    ? `${window.location.origin}/r/${encodeURIComponent(os.veiculos?.placa ?? "")}`
     : "";
   const waNotify = waLink(
     os.veiculos?.clientes?.whatsapp,

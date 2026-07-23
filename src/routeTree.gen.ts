@@ -13,6 +13,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AcompanharRouteImport } from './routes/acompanhar'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as RPlacaRouteImport } from './routes/r.$placa'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
 import { Route as AuthenticatedLembretesRouteImport } from './routes/_authenticated/lembretes'
 import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authenticated/financeiro'
@@ -43,6 +44,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RPlacaRoute = RPlacaRouteImport.update({
+  id: '/r/$placa',
+  path: '/r/$placa',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRelatoriosRoute = AuthenticatedRelatoriosRouteImport.update({
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/lembretes': typeof AuthenticatedLembretesRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/r/$placa': typeof RPlacaRoute
   '/clientes/$id': typeof AuthenticatedClientesIdRouteWithChildren
   '/os/$id': typeof AuthenticatedOsIdRoute
   '/os/nova': typeof AuthenticatedOsNovaRoute
@@ -136,6 +143,7 @@ export interface FileRoutesByTo {
   '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/lembretes': typeof AuthenticatedLembretesRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/r/$placa': typeof RPlacaRoute
   '/clientes/$id': typeof AuthenticatedClientesIdRouteWithChildren
   '/os/$id': typeof AuthenticatedOsIdRoute
   '/os/nova': typeof AuthenticatedOsNovaRoute
@@ -155,6 +163,7 @@ export interface FileRoutesById {
   '/_authenticated/financeiro': typeof AuthenticatedFinanceiroRoute
   '/_authenticated/lembretes': typeof AuthenticatedLembretesRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/r/$placa': typeof RPlacaRoute
   '/_authenticated/clientes/$id': typeof AuthenticatedClientesIdRouteWithChildren
   '/_authenticated/os/$id': typeof AuthenticatedOsIdRoute
   '/_authenticated/os/nova': typeof AuthenticatedOsNovaRoute
@@ -174,6 +183,7 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/lembretes'
     | '/relatorios'
+    | '/r/$placa'
     | '/clientes/$id'
     | '/os/$id'
     | '/os/nova'
@@ -191,6 +201,7 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/lembretes'
     | '/relatorios'
+    | '/r/$placa'
     | '/clientes/$id'
     | '/os/$id'
     | '/os/nova'
@@ -209,6 +220,7 @@ export interface FileRouteTypes {
     | '/_authenticated/financeiro'
     | '/_authenticated/lembretes'
     | '/_authenticated/relatorios'
+    | '/r/$placa'
     | '/_authenticated/clientes/$id'
     | '/_authenticated/os/$id'
     | '/_authenticated/os/nova'
@@ -220,6 +232,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AcompanharRoute: typeof AcompanharRoute
   AuthRoute: typeof AuthRoute
+  RPlacaRoute: typeof RPlacaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -250,6 +263,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/r/$placa': {
+      id: '/r/$placa'
+      path: '/r/$placa'
+      fullPath: '/r/$placa'
+      preLoaderRoute: typeof RPlacaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/relatorios': {
@@ -400,17 +420,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AcompanharRoute: AcompanharRoute,
   AuthRoute: AuthRoute,
+  RPlacaRoute: RPlacaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
