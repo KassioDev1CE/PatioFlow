@@ -4,8 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
+import { waLink, msgCobranca } from "@/lib/messaging";
 
 export const Route = createFileRoute("/_authenticated/financeiro")({
   head: () => ({ meta: [{ title: "Financeiro — PatioFlow" }] }),
@@ -18,7 +19,7 @@ function Financeiro() {
     queryKey: ["financeiro-all"],
     queryFn: async () => (await supabase
       .from("financeiro_receber")
-      .select("*, ordens_servico(veiculos(placa, clientes(nome)))")
+      .select("*, ordens_servico(veiculos(placa, clientes(nome, whatsapp)))")
       .order("created_at", { ascending: false })).data ?? [],
   });
 
@@ -72,6 +73,23 @@ function Financeiro() {
               <div className="flex items-center gap-2">
                 <Badge variant={c.status_pagamento === "Pago" ? "default" : "secondary"}>{c.status_pagamento}</Badge>
                 <Badge variant="outline">{c.solicitacao_prazo}</Badge>
+                {c.status_pagamento !== "Pago" && (
+                  <a
+                    href={waLink(
+                      c.ordens_servico?.veiculos?.clientes?.whatsapp,
+                      msgCobranca({
+                        cliente: c.ordens_servico?.veiculos?.clientes?.nome ?? "",
+                        placa: c.ordens_servico?.veiculos?.placa ?? "",
+                        total: Number(c.valor_total),
+                        vencimento: c.data_vencimento,
+                      })
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Button size="sm" variant="outline"><MessageCircle className="h-4 w-4" /></Button>
+                  </a>
+                )}
                 <Link to="/os/$id" params={{ id: c.os_id }}>
                   <Button size="sm" variant="outline">Ver OS</Button>
                 </Link>

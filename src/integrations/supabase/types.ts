@@ -151,6 +151,77 @@ export type Database = {
           },
         ]
       }
+      lembretes: {
+        Row: {
+          agendado_para: string
+          cliente_id: string
+          created_at: string
+          enviado: boolean
+          id: string
+          mensagem: string | null
+          oficina_id: string
+          os_id: string | null
+          tipo: string
+          updated_at: string
+          veiculo_id: string | null
+        }
+        Insert: {
+          agendado_para: string
+          cliente_id: string
+          created_at?: string
+          enviado?: boolean
+          id?: string
+          mensagem?: string | null
+          oficina_id: string
+          os_id?: string | null
+          tipo?: string
+          updated_at?: string
+          veiculo_id?: string | null
+        }
+        Update: {
+          agendado_para?: string
+          cliente_id?: string
+          created_at?: string
+          enviado?: boolean
+          id?: string
+          mensagem?: string | null
+          oficina_id?: string
+          os_id?: string | null
+          tipo?: string
+          updated_at?: string
+          veiculo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lembretes_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lembretes_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lembretes_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "ordens_servico"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lembretes_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       oficinas: {
         Row: {
           created_at: string

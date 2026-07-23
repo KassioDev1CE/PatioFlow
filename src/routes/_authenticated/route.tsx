@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { Wrench, LayoutDashboard, Users, Wallet, Plus, LogOut } from "lucide-react";
+import { Wrench, LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -59,6 +59,8 @@ function AuthedLayout() {
           <NavItem to="/os/nova" icon={Plus} label="Nova OS" />
           <NavItem to="/clientes" icon={Users} label="Clientes" />
           <NavItem to="/financeiro" icon={Wallet} label="Financeiro" />
+          <NavItem to="/lembretes" icon={Bell} label="Lembretes" />
+          <NavItem to="/relatorios" icon={BarChart3} label="Relatórios" />
         </nav>
         <div className="p-3 border-t border-border">
           <Button variant="ghost" className="w-full justify-start gap-2" onClick={signOut}>
