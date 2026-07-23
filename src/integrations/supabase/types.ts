@@ -383,6 +383,18 @@ export type Database = {
     }
     Functions: {
       current_oficina_id: { Args: never; Returns: string }
+      dashboard_metrics: {
+        Args: never
+        Returns: {
+          atrasadas: number
+          status: string
+          total: number
+        }[]
+      }
+      decidir_prazo: {
+        Args: { _aprovar: boolean; _financeiro_id: string }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
