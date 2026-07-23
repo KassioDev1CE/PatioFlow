@@ -1,104 +1,355 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Shield, Building2, Users, ClipboardList } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Shield, Building2, Users, ClipboardList, Eye, DollarSign, TrendingUp, Package,
+  AlertTriangle, Search, ShieldCheck, ShieldOff, Loader2, Lock,
+} from "lucide-react";
 import { useSession, saudacao } from "@/lib/session";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
       { title: "Super Admin — PatioFlow" },
-      { name: "description", content: "Painel de gerenciamento de todas as oficinas do sistema." },
+      { name: "description", content: "Painel completo de gerenciamento do sistema PatioFlow." },
     ],
   }),
   component: Admin,
 });
 
+const ROLES = ["super_admin", "owner", "atendente", "mecanico"] as const;
+
 function Admin() {
-  const { data: me } = useSession();
+  const { data: me, isLoading } = useSession();
   const isSuper = me?.role === "super_admin";
 
-  const { data: oficinas = [] } = useQuery({
-    queryKey: ["admin-oficinas"],
-    enabled: isSuper,
-    queryFn: async () => {
-      const { data, error } = await (supabase.rpc as any)("admin_listar_oficinas");
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-
+  if (isLoading) {
+    return (
+      <div className="p-8 flex items-center justify-center text-muted-foreground gap-2">
+        <Loader2 className="h-4 w-4 animate-spin" /> Validando acesso...
+      </div>
+    );
+  }
   if (!me) return null;
   if (!isSuper) {
     return (
       <div className="p-4 sm:p-8 max-w-2xl mx-auto">
-        <Card>
-          <CardContent className="p-6 text-sm text-muted-foreground">
-            Acesso restrito. Apenas Super Admins podem visualizar esta área.
+        <Card className="border-destructive/40">
+          <CardContent className="p-6 flex items-start gap-3">
+            <Lock className="h-6 w-6 text-destructive shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold">Acesso restrito</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Esta área é exclusiva para Super Administradores. Seu papel atual: <Badge variant="outline" className="ml-1">{me.role}</Badge>
+              </p>
+            </div>
           </CardContent>
         </Card>
       </div>
     );
   }
 
-  const totalMembros = oficinas.reduce((s: number, o: any) => s + Number(o.total_membros ?? 0), 0);
-  const totalOs = oficinas.reduce((s: number, o: any) => s + Number(o.total_os ?? 0), 0);
+  return <AdminPanel me={me} />;
+}
+
+function AdminPanel({ me }: { me: any }) {
+  const { data: metrics } = useQuery({
+    queryKey: ["admin-metrics"],
+    queryFn: async () => {
+      const { data, error } = await (supabase.rpc as any)("admin_metricas_globais");
+      if (error) throw error;
+      return data ?? {};
+    },
+  });
 
   return (
-    <div className="p-4 sm:p-8 max-w-6xl mx-auto space-y-6">
-      <div>
+    <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6">
+      <header>
         <p className="text-xs uppercase tracking-widest text-muted-foreground/80 mb-1">
           {saudacao()}{me?.nome ? `, ${me.nome.split(" ")[0]}` : ""}
         </p>
         <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2" style={{ fontFamily: "Sora, sans-serif" }}>
-          <Shield className="h-7 w-7 text-primary" /> Gerenciamento do Sistema
+          <Shield className="h-7 w-7 text-primary" /> Painel Super Admin
         </h1>
-        <p className="text-sm text-muted-foreground mt-1">Visão geral de todas as oficinas ativas no PatioFlow.</p>
-      </div>
+        <p className="text-sm text-muted-foreground mt-1">
+          Visão global de todas as oficinas, usuários, ordens de serviço e visualizações do sistema.
+        </p>
+      </header>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Card className="p-4">
-          <div className="flex items-center gap-3">
-            <Building2 className="h-5 w-5 text-primary" />
-            <div><p className="text-xs text-muted-foreground">Oficinas</p><p className="text-2xl font-bold">{oficinas.length}</p></div>
-          </div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-3">
-            <Users className="h-5 w-5 text-primary" />
-            <div><p className="text-xs text-muted-foreground">Membros</p><p className="text-2xl font-bold">{totalMembros}</p></div>
-          </div>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-3">
-            <ClipboardList className="h-5 w-5 text-primary" />
-            <div><p className="text-xs text-muted-foreground">OS totais</p><p className="text-2xl font-bold">{totalOs}</p></div>
-          </div>
-        </Card>
-      </div>
+      <MetricsGrid m={metrics ?? {}} />
 
-      <Card>
-        <CardHeader><CardTitle>Oficinas ativas</CardTitle></CardHeader>
-        <CardContent className="space-y-2">
-          {oficinas.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma oficina cadastrada.</p>}
-          {oficinas.map((o: any) => (
-            <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 p-3 rounded border border-border/60">
-              <div className="min-w-0">
-                <p className="font-medium truncate">{o.nome}</p>
-                <p className="text-xs text-muted-foreground">
-                  Criada em {new Date(o.criada_em).toLocaleDateString("pt-BR")}
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <Badge variant="outline">{o.total_membros} membros</Badge>
-                <Badge variant="secondary">{o.total_os} OS</Badge>
-              </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+      <Tabs defaultValue="oficinas" className="w-full">
+        <TabsList className="w-full flex-wrap h-auto justify-start">
+          <TabsTrigger value="oficinas"><Building2 className="h-4 w-4 mr-1" /> Oficinas</TabsTrigger>
+          <TabsTrigger value="usuarios"><Users className="h-4 w-4 mr-1" /> Usuários</TabsTrigger>
+          <TabsTrigger value="os"><ClipboardList className="h-4 w-4 mr-1" /> OS Recentes</TabsTrigger>
+          <TabsTrigger value="visualizacoes"><Eye className="h-4 w-4 mr-1" /> Visualizações</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="oficinas"><OficinasTab /></TabsContent>
+        <TabsContent value="usuarios"><UsuariosTab meId={me.userId} /></TabsContent>
+        <TabsContent value="os"><OsRecentesTab /></TabsContent>
+        <TabsContent value="visualizacoes"><VisualizacoesTab /></TabsContent>
+      </Tabs>
     </div>
+  );
+}
+
+function Metric({ icon: Icon, label, value, sub }: any) {
+  return (
+    <Card className="p-4">
+      <div className="flex items-center gap-3">
+        <div className="h-10 w-10 rounded-lg flex items-center justify-center text-primary-foreground shadow-sm"
+             style={{ background: "var(--gradient-primary, hsl(var(--primary)))" }}>
+          <Icon className="h-5 w-5" />
+        </div>
+        <div className="min-w-0">
+          <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</p>
+          <p className="text-2xl font-bold leading-tight">{value ?? "—"}</p>
+          {sub && <p className="text-[11px] text-muted-foreground">{sub}</p>}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function MetricsGrid({ m }: { m: any }) {
+  const brl = (n: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(n ?? 0));
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <Metric icon={Building2} label="Oficinas" value={m.oficinas} />
+      <Metric icon={Users} label="Usuários" value={m.usuarios} />
+      <Metric icon={ClipboardList} label="OS abertas" value={m.os_abertas} sub={`${m.os_total ?? 0} no total`} />
+      <Metric icon={TrendingUp} label="OS finalizadas" value={m.os_finalizadas} />
+      <Metric icon={DollarSign} label="Faturamento pago" value={brl(m.faturamento_total)} />
+      <Metric icon={DollarSign} label="Faturamento pendente" value={brl(m.faturamento_pendente)} />
+      <Metric icon={Eye} label="Visualizações (30d)" value={m.visualizacoes_30d} sub={`${m.visualizacoes_hoje ?? 0} hoje`} />
+      <Metric icon={AlertTriangle} label="Alertas estoque" value={m.alertas_estoque_abertos} sub={`${m.pecas_estoque ?? 0} peças`} />
+    </div>
+  );
+}
+
+function OficinasTab() {
+  const { data: oficinas = [], isLoading } = useQuery({
+    queryKey: ["admin-oficinas"],
+    queryFn: async () => {
+      const { data, error } = await (supabase.rpc as any)("admin_listar_oficinas");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const [q, setQ] = useState("");
+  const rows = useMemo(() => (oficinas as any[]).filter((o) => o.nome?.toLowerCase().includes(q.toLowerCase())), [oficinas, q]);
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between gap-2 flex-wrap">
+        <CardTitle>Oficinas ({oficinas.length})</CardTitle>
+        <div className="relative">
+          <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input placeholder="Buscar oficina..." value={q} onChange={(e) => setQ(e.target.value)} className="pl-8 w-64" />
+        </div>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? <p className="text-sm text-muted-foreground">Carregando...</p> : (
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow><TableHead>Oficina</TableHead><TableHead>Criada em</TableHead><TableHead className="text-right">Membros</TableHead><TableHead className="text-right">OS</TableHead></TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((o: any) => (
+                  <TableRow key={o.id}>
+                    <TableCell className="font-medium">{o.nome}</TableCell>
+                    <TableCell className="text-muted-foreground">{new Date(o.criada_em).toLocaleDateString("pt-BR")}</TableCell>
+                    <TableCell className="text-right">{o.total_membros}</TableCell>
+                    <TableCell className="text-right">{o.total_os}</TableCell>
+                  </TableRow>
+                ))}
+                {rows.length === 0 && <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground py-6">Nenhuma oficina encontrada.</TableCell></TableRow>}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function UsuariosTab({ meId }: { meId: string }) {
+  const qc = useQueryClient();
+  const [q, setQ] = useState("");
+  const { data: usuarios = [], isLoading } = useQuery({
+    queryKey: ["admin-usuarios"],
+    queryFn: async () => {
+      const { data, error } = await (supabase.rpc as any)("admin_listar_usuarios");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const toggle = useMutation({
+    mutationFn: async (p: { userId: string; role: string; conceder: boolean }) => {
+      const { error } = await (supabase.rpc as any)("admin_definir_role", {
+        _user_id: p.userId, _role: p.role, _conceder: p.conceder,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-usuarios"] }); toast.success("Papel atualizado"); },
+    onError: (e: any) => toast.error(e.message ?? "Falha ao atualizar"),
+  });
+
+  const rows = useMemo(() => (usuarios as any[]).filter((u) => {
+    const s = q.toLowerCase();
+    return !s || u.nome?.toLowerCase().includes(s) || u.email?.toLowerCase().includes(s) || u.oficina_nome?.toLowerCase().includes(s);
+  }), [usuarios, q]);
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between gap-2 flex-wrap">
+        <CardTitle>Usuários ({usuarios.length})</CardTitle>
+        <div className="relative">
+          <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input placeholder="Buscar usuário/oficina..." value={q} onChange={(e) => setQ(e.target.value)} className="pl-8 w-64" />
+        </div>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? <p className="text-sm text-muted-foreground">Carregando...</p> : (
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Usuário</TableHead>
+                  <TableHead>Oficina</TableHead>
+                  <TableHead>Papéis</TableHead>
+                  <TableHead>Último acesso</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((u: any) => {
+                  const roles: string[] = u.roles ?? [];
+                  const isSelf = u.user_id === meId;
+                  const isSuper = roles.includes("super_admin");
+                  return (
+                    <TableRow key={u.user_id}>
+                      <TableCell>
+                        <div className="font-medium">{u.nome || "(sem nome)"}</div>
+                        <div className="text-xs text-muted-foreground">{u.email}</div>
+                      </TableCell>
+                      <TableCell>{u.oficina_nome ?? <span className="text-muted-foreground italic">—</span>}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                          {roles.length === 0 && <span className="text-xs text-muted-foreground">—</span>}
+                          {roles.map((r) => (
+                            <Badge key={r} variant={r === "super_admin" ? "default" : "secondary"} className="text-[10px]">{r}</Badge>
+                          ))}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {u.ultimo_login ? new Date(u.ultimo_login).toLocaleString("pt-BR") : "nunca"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          size="sm"
+                          variant={isSuper ? "outline" : "default"}
+                          disabled={isSelf || toggle.isPending}
+                          onClick={() => toggle.mutate({ userId: u.user_id, role: "super_admin", conceder: !isSuper })}
+                        >
+                          {isSuper ? <><ShieldOff className="h-3 w-3 mr-1" />Remover admin</> : <><ShieldCheck className="h-3 w-3 mr-1" />Tornar admin</>}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+                {rows.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-6">Nenhum usuário.</TableCell></TableRow>}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function OsRecentesTab() {
+  const { data = [], isLoading } = useQuery({
+    queryKey: ["admin-os"],
+    queryFn: async () => {
+      const { data, error } = await (supabase.rpc as any)("admin_listar_os_recentes", { _limit: 100 });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  return (
+    <Card>
+      <CardHeader><CardTitle>OS Recentes ({data.length})</CardTitle></CardHeader>
+      <CardContent>
+        {isLoading ? <p className="text-sm text-muted-foreground">Carregando...</p> : (
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader><TableRow><TableHead>Placa</TableHead><TableHead>Oficina</TableHead><TableHead>Status</TableHead><TableHead>Versão</TableHead><TableHead>Criada em</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {(data as any[]).map((o: any) => (
+                  <TableRow key={o.id}>
+                    <TableCell className="font-mono">{o.placa}</TableCell>
+                    <TableCell>{o.oficina_nome}</TableCell>
+                    <TableCell><Badge variant="outline">{o.status}</Badge></TableCell>
+                    <TableCell>v{o.versao ?? 1}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{new Date(o.created_at).toLocaleString("pt-BR")}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function VisualizacoesTab() {
+  const { data = [], isLoading } = useQuery({
+    queryKey: ["admin-views"],
+    queryFn: async () => {
+      const { data, error } = await (supabase.rpc as any)("admin_listar_visualizacoes", { _limit: 200 });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Visualizações do link de acompanhamento</CardTitle>
+        <p className="text-xs text-muted-foreground">Cada vez que um cliente consulta uma placa via /r/PLACA ou /acompanhar.</p>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? <p className="text-sm text-muted-foreground">Carregando...</p> : (
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader><TableRow><TableHead>Data/hora</TableHead><TableHead>Placa</TableHead><TableHead>Oficina</TableHead><TableHead>Dispositivo</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {(data as any[]).map((v: any) => (
+                  <TableRow key={v.id}>
+                    <TableCell className="text-xs">{new Date(v.created_at).toLocaleString("pt-BR")}</TableCell>
+                    <TableCell className="font-mono">{v.placa}</TableCell>
+                    <TableCell>{v.oficina_nome ?? <span className="text-muted-foreground italic">—</span>}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground truncate max-w-xs">{v.user_agent ?? "—"}</TableCell>
+                  </TableRow>
+                ))}
+                {data.length === 0 && <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground py-6">Ainda sem visualizações.</TableCell></TableRow>}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

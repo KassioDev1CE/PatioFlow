@@ -570,6 +570,51 @@ export type Database = {
           },
         ]
       }
+      rastreio_visualizacoes: {
+        Row: {
+          created_at: string
+          id: string
+          oficina_id: string | null
+          origem: string | null
+          placa: string
+          user_agent: string | null
+          veiculo_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          oficina_id?: string | null
+          origem?: string | null
+          placa: string
+          user_agent?: string | null
+          veiculo_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          oficina_id?: string | null
+          origem?: string | null
+          placa?: string
+          user_agent?: string | null
+          veiculo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rastreio_visualizacoes_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rastreio_visualizacoes_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -694,6 +739,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_definir_role: {
+        Args: {
+          _conceder: boolean
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: undefined
+      }
       admin_listar_oficinas: {
         Args: never
         Returns: {
@@ -704,6 +757,42 @@ export type Database = {
           total_os: number
         }[]
       }
+      admin_listar_os_recentes: {
+        Args: { _limit?: number }
+        Returns: {
+          created_at: string
+          id: string
+          oficina_id: string
+          oficina_nome: string
+          placa: string
+          status: string
+          versao: number
+        }[]
+      }
+      admin_listar_usuarios: {
+        Args: never
+        Returns: {
+          criado_em: string
+          email: string
+          nome: string
+          oficina_id: string
+          oficina_nome: string
+          roles: string[]
+          ultimo_login: string
+          user_id: string
+        }[]
+      }
+      admin_listar_visualizacoes: {
+        Args: { _limit?: number }
+        Returns: {
+          created_at: string
+          id: string
+          oficina_nome: string
+          placa: string
+          user_agent: string
+        }[]
+      }
+      admin_metricas_globais: { Args: never; Returns: Json }
       current_oficina_id: { Args: never; Returns: string }
       dashboard_metrics: {
         Args: never
@@ -723,6 +812,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      registrar_visualizacao_rastreio: {
+        Args: { _placa: string; _user_agent: string }
+        Returns: undefined
       }
       snapshot_os_versao: {
         Args: { _os_id: string; _versao: number }

@@ -36,7 +36,7 @@ function Acompanhar() {
     if (!placa.trim()) return;
     setLoading(true);
     try {
-      const r = await rastrear({ data: { placa } });
+      const r = await rastrear({ data: { placa, userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "" } });
       setResult(r);
       if (!r.encontrado) toast.error("Placa não encontrada");
     } catch (err: any) {
