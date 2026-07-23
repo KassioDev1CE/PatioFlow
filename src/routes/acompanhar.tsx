@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Wrench, Search, Car, Clock, CheckCircle2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import { buildTimeline } from "@/lib/timeline";
 
 export const Route = createFileRoute("/acompanhar")({
   head: () => ({
@@ -122,14 +123,26 @@ function Acompanhar() {
                       <div className="space-y-2">
                         <div className="text-xs uppercase tracking-widest text-muted-foreground">Itens do orçamento</div>
                         {o.itens.map((i: any) => (
-                          <div key={i.id} className="flex items-center justify-between text-sm border-b border-border/40 pb-2 last:border-0">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="truncate">{i.nome_item}</span>
-                              <Badge variant={i.status_item === "Aprovado" ? "default" : i.status_item === "Recusado" ? "destructive" : "secondary"} className="text-[10px] shrink-0">
-                                {i.status_item}
-                              </Badge>
+                          <div key={i.id} className="border-b border-border/40 pb-2 last:border-0 space-y-2">
+                            <div className="flex items-center justify-between text-sm">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="truncate">{i.nome_item}</span>
+                                <Badge variant={i.status_item === "Aprovado" ? "default" : i.status_item === "Recusado" ? "destructive" : "secondary"} className="text-[10px] shrink-0">
+                                  {i.status_item}
+                                </Badge>
+                              </div>
+                              <span className="font-medium shrink-0">R$ {Number(i.valor).toFixed(2)}</span>
                             </div>
-                            <span className="font-medium shrink-0">R$ {Number(i.valor).toFixed(2)}</span>
+                            {(i.foto_antiga_url || i.foto_nova_url) && (
+                              <div className="grid grid-cols-2 gap-2">
+                                {i.foto_antiga_url && (
+                                  <figure><img src={i.foto_antiga_url} alt="Antes" className="w-full h-28 object-cover rounded" /><figcaption className="text-[10px] text-muted-foreground mt-1">Antes</figcaption></figure>
+                                )}
+                                {i.foto_nova_url && (
+                                  <figure><img src={i.foto_nova_url} alt="Depois" className="w-full h-28 object-cover rounded" /><figcaption className="text-[10px] text-muted-foreground mt-1">Depois</figcaption></figure>
+                                )}
+                              </div>
+                            )}
                           </div>
                         ))}
                         <div className="flex justify-between pt-2 border-t border-border font-semibold">
@@ -142,6 +155,30 @@ function Acompanhar() {
                         <AlertTriangle className="h-3 w-3" /> Orçamento ainda não enviado.
                       </p>
                     )}
+
+                    {o.fotos?.length > 0 && (
+                      <div className="space-y-2 pt-2">
+                        <div className="text-xs uppercase tracking-widest text-muted-foreground">Vistoria do veículo</div>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          {o.fotos.map((f: any, idx: number) => (
+                            <figure key={idx}><img src={f.url} alt={f.lado} className="w-full h-24 object-cover rounded" /><figcaption className="text-[10px] text-muted-foreground mt-1">{f.lado}</figcaption></figure>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="pt-2">
+                      <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Linha do tempo</div>
+                      <ol className="relative border-l border-border/60 ml-3 space-y-2">
+                        {buildTimeline(o, o.itens, o.financeiro).map((ev, idx) => (
+                          <li key={idx} className="ml-4">
+                            <span className="absolute -left-1.5 mt-1.5 h-2.5 w-2.5 rounded-full bg-primary" />
+                            <div className="text-[11px] text-muted-foreground">{new Date(ev.at).toLocaleString("pt-BR")}</div>
+                            <div className="text-sm">{ev.label}{ev.detail ? ` — ${ev.detail}` : ""}</div>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
                   </CardContent>
                 </Card>
               );
