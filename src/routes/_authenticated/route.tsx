@@ -1,8 +1,8 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { Wrench, LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell } from "lucide-react";
+import { Wrench, LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -19,6 +19,15 @@ function AuthedLayout() {
   const qc = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
+  const { data: alertasCount = 0 } = useQuery({
+    queryKey: ["alertas-estoque-count"],
+    queryFn: async () => {
+      const { count } = await supabase.from("alertas_estoque").select("id", { count: "exact", head: true }).eq("lido", false);
+      return count ?? 0;
+    },
+    refetchInterval: 30000,
+  });
+
   async function signOut() {
     await qc.cancelQueries();
     qc.clear();
@@ -26,7 +35,7 @@ function AuthedLayout() {
     navigate({ to: "/auth", replace: true });
   }
 
-  const NavItem = ({ to, icon: Icon, label }: { to: string; icon: any; label: string }) => {
+  const NavItem = ({ to, icon: Icon, label, badge }: { to: string; icon: any; label: string; badge?: number }) => {
     const active = pathname === to || pathname.startsWith(to + "/");
     return (
       <Link
@@ -39,7 +48,12 @@ function AuthedLayout() {
       >
         {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-primary" />}
         <Icon className={`h-4 w-4 ${active ? "text-primary" : ""}`} />
-        {label}
+        <span className="flex-1">{label}</span>
+        {badge ? (
+          <span className="ml-auto rounded-full bg-status-late text-white text-[10px] px-1.5 py-0.5 font-semibold min-w-[18px] text-center">
+            {badge}
+          </span>
+        ) : null}
       </Link>
     );
   };
@@ -68,6 +82,7 @@ function AuthedLayout() {
           <NavItem to="/dashboard" icon={LayoutDashboard} label="Pátio" />
           <NavItem to="/os/nova" icon={Plus} label="Nova OS" />
           <NavItem to="/clientes" icon={Users} label="Clientes" />
+          <NavItem to="/estoque" icon={Package} label="Estoque" badge={alertasCount} />
           <div className="px-3 pt-4 pb-1 text-[10px] uppercase tracking-widest text-muted-foreground/70">Gestão</div>
           <NavItem to="/financeiro" icon={Wallet} label="Financeiro" />
           <NavItem to="/lembretes" icon={Bell} label="Lembretes" />
