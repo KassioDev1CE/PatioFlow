@@ -65,6 +65,14 @@ function OsDetail() {
     qc.invalidateQueries({ queryKey: ["os-list"] });
   }
 
+  const trackUrl = typeof window !== "undefined"
+    ? `${window.location.origin}/acompanhar?placa=${encodeURIComponent(os.veiculos?.placa ?? "")}`
+    : "";
+  const waNotify = waLink(
+    os.veiculos?.clientes?.whatsapp,
+    `Olá, ${os.veiculos?.clientes?.nome ?? ""}! Atualização do seu ${os.veiculos?.placa}: status "${os.status}". Acompanhe em: ${trackUrl}`
+  );
+
   return (
     <div className="p-4 sm:p-6 max-w-6xl">
       <div className="mb-6 flex items-start justify-between gap-4">
@@ -80,12 +88,8 @@ function OsDetail() {
           <Button size="sm" variant="outline" onClick={() => exportOsPdf({ os, itens, fotos, financeiro })}>
             <FileDown className="h-4 w-4 mr-1" /> PDF
           </Button>
-          <a
-            href={waLink(os.veiculos?.clientes?.whatsapp, `Olá, ${os.veiculos?.clientes?.nome ?? ""}! Sobre o seu ${os.veiculos?.placa}:`)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Button size="sm" variant="outline"><MessageCircle className="h-4 w-4 mr-1" /> WhatsApp</Button>
+          <a href={waNotify} target="_blank" rel="noopener noreferrer">
+            <Button size="sm" variant="outline"><MessageCircle className="h-4 w-4 mr-1" /> Notificar cliente</Button>
           </a>
           <Badge>{os.status}</Badge>
           {os.assinatura_url && <Badge variant="secondary">Assinado</Badge>}
