@@ -19,40 +19,46 @@ function Landing() {
         backgroundImage: "radial-gradient(600px 300px at 20% 10%, color-mix(in oklab, var(--color-primary) 25%, transparent), transparent 60%), radial-gradient(500px 300px at 90% 30%, color-mix(in oklab, var(--color-primary) 15%, transparent), transparent 60%)"
       }} />
       <header className="border-b border-border/40 backdrop-blur-md sticky top-0 z-40 bg-background/60">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-4 gap-2">
           <div className="flex items-center gap-2">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg text-primary-foreground shadow-lg" style={{ background: "var(--gradient-primary)", boxShadow: "var(--shadow-elegant)" }}>
               <Wrench className="h-5 w-5" />
             </div>
-            <span className="text-xl font-semibold" style={{ fontFamily: "Sora, sans-serif" }}>
+            <span className="text-lg sm:text-xl font-semibold" style={{ fontFamily: "Sora, sans-serif" }}>
               PatioFlow
             </span>
           </div>
-          <Link to="/auth">
-            <Button variant="default">Entrar</Button>
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link to="/acompanhar"><Button variant="ghost" size="sm">Acompanhar</Button></Link>
+            <Link to="/auth"><Button variant="default" size="sm">Entrar</Button></Link>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-24">
-        <section className="grid gap-10 md:grid-cols-2 md:items-center">
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-24">
+        <section className="grid gap-8 md:gap-10 md:grid-cols-2 md:items-center">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-foreground">
               <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" /> Feito para oficinas mecânicas
             </span>
             <h1
-              className="mt-5 text-5xl md:text-6xl font-bold leading-[1.05] tracking-tight"
+              className="mt-5 text-4xl sm:text-5xl md:text-6xl font-bold leading-[1.05] tracking-tight"
               style={{ fontFamily: "Sora, sans-serif" }}
             >
               O pátio inteiro <span className="bg-clip-text text-transparent" style={{ backgroundImage: "var(--gradient-primary)" }}>na palma da sua mão.</span>
             </h1>
-            <p className="mt-5 text-lg text-muted-foreground max-w-lg">
+            <p className="mt-5 text-base sm:text-lg text-muted-foreground max-w-lg">
               Do check-in fotográfico ao pagamento — sem papel, sem enrolação, sem cliente perguntando "e o meu carro?".
             </p>
-            <div className="mt-8 flex gap-3">
+            <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/auth">
                 <Button size="lg" className="gap-2 shadow-lg" style={{ background: "var(--gradient-primary)", boxShadow: "var(--shadow-elegant)" }}>
                   Começar grátis <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+              <Link to="/acompanhar">
+                <Button size="lg" variant="outline" className="gap-2">
+                  Sou cliente — acompanhar
                 </Button>
               </Link>
             </div>
