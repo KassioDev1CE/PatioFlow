@@ -306,6 +306,8 @@ export type Database = {
       }
       ordens_servico: {
         Row: {
+          assinatura_em: string | null
+          assinatura_url: string | null
           assinatura_vistoria_url: string | null
           avarias_texto: string | null
           created_at: string
@@ -317,8 +319,11 @@ export type Database = {
           status_updated_at: string
           tempo_limite_minutos: number
           veiculo_id: string
+          versao: number
         }
         Insert: {
+          assinatura_em?: string | null
+          assinatura_url?: string | null
           assinatura_vistoria_url?: string | null
           avarias_texto?: string | null
           created_at?: string
@@ -330,8 +335,11 @@ export type Database = {
           status_updated_at?: string
           tempo_limite_minutos?: number
           veiculo_id: string
+          versao?: number
         }
         Update: {
+          assinatura_em?: string | null
+          assinatura_url?: string | null
           assinatura_vistoria_url?: string | null
           avarias_texto?: string | null
           created_at?: string
@@ -343,6 +351,7 @@ export type Database = {
           status_updated_at?: string
           tempo_limite_minutos?: number
           veiculo_id?: string
+          versao?: number
         }
         Relationships: [
           {

@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
+import QRCode from "qrcode";
 
-export function exportOsPdf(params: {
+export async function exportOsPdf(params: {
   os: any; itens: any[]; fotos: any[]; financeiro: any | null; oficina?: string;
 }) {
   const { os, itens, fotos, financeiro, oficina } = params;
@@ -12,9 +13,17 @@ export function exportOsPdf(params: {
   doc.text("Ordem de Servico", 40, y); y += 24;
   doc.setFont("helvetica", "normal"); doc.setFontSize(10);
   if (oficina) { doc.text(oficina, 40, y); y += 14; }
-  doc.text(`OS #${String(os.id).slice(0, 8)}`, 40, y); y += 14;
+  doc.text(`OS #${String(os.id).slice(0, 8)}  ·  versao ${os.versao ?? 1}`, 40, y); y += 14;
   doc.text(`Aberta em: ${new Date(os.created_at).toLocaleString("pt-BR")}`, 40, y); y += 14;
   doc.text(`Status: ${os.status}`, 40, y); y += 20;
+
+  // QR code de acompanhamento no canto superior direito
+  try {
+    const trackUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/acompanhar?placa=${encodeURIComponent(os.veiculos?.placa ?? "")}`;
+    const qr = await QRCode.toDataURL(trackUrl, { margin: 0, width: 220 });
+    doc.addImage(qr, "PNG", W - 120, 40, 80, 80);
+    doc.setFontSize(8); doc.text("Acompanhe online", W - 120, 130);
+  } catch {}
 
   doc.setFont("helvetica", "bold"); doc.text("Veiculo & Cliente", 40, y); y += 14;
   doc.setFont("helvetica", "normal");
@@ -48,6 +57,16 @@ export function exportOsPdf(params: {
     doc.text("Financeiro", 40, y); y += 14; doc.setFont("helvetica", "normal");
     doc.text(`Status: ${financeiro.status_pagamento}  |  Prazo: ${financeiro.solicitacao_prazo}` + (financeiro.data_vencimento ? `  |  Venc: ${financeiro.data_vencimento}` : ""), 40, y);
     y += 20;
+  }
+
+  // Assinatura digital do cliente
+  if (os.assinatura_url) {
+    if (y > 660) { doc.addPage(); y = 40; }
+    doc.setFont("helvetica", "bold"); doc.text("Assinatura do cliente", 40, y); y += 14;
+    try { doc.addImage(os.assinatura_url, "PNG", 40, y, 220, 80); } catch {}
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9);
+    if (os.assinatura_em) doc.text(`Assinado em ${new Date(os.assinatura_em).toLocaleString("pt-BR")}`, 40, y + 92);
+    y += 110;
   }
 
   if (fotos.length) {

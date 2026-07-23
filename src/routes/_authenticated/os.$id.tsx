@@ -65,12 +65,20 @@ function OsDetail() {
     qc.invalidateQueries({ queryKey: ["os-list"] });
   }
 
+  const trackUrl = typeof window !== "undefined"
+    ? `${window.location.origin}/acompanhar?placa=${encodeURIComponent(os.veiculos?.placa ?? "")}`
+    : "";
+  const waNotify = waLink(
+    os.veiculos?.clientes?.whatsapp,
+    `Olá, ${os.veiculos?.clientes?.nome ?? ""}! Atualização do seu ${os.veiculos?.placa}: status "${os.status}". Acompanhe em: ${trackUrl}`
+  );
+
   return (
     <div className="p-4 sm:p-6 max-w-6xl">
       <div className="mb-6 flex items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>
-            OS · {os.veiculos?.placa}
+            OS · {os.veiculos?.placa} <span className="text-sm text-muted-foreground align-middle">v{os.versao ?? 1}</span>
           </h1>
           <p className="text-muted-foreground">
             {os.veiculos?.modelo} — {os.veiculos?.clientes?.nome} · {os.veiculos?.clientes?.whatsapp}
@@ -80,14 +88,11 @@ function OsDetail() {
           <Button size="sm" variant="outline" onClick={() => exportOsPdf({ os, itens, fotos, financeiro })}>
             <FileDown className="h-4 w-4 mr-1" /> PDF
           </Button>
-          <a
-            href={waLink(os.veiculos?.clientes?.whatsapp, `Olá, ${os.veiculos?.clientes?.nome ?? ""}! Sobre o seu ${os.veiculos?.placa}:`)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Button size="sm" variant="outline"><MessageCircle className="h-4 w-4 mr-1" /> WhatsApp</Button>
+          <a href={waNotify} target="_blank" rel="noopener noreferrer">
+            <Button size="sm" variant="outline"><MessageCircle className="h-4 w-4 mr-1" /> Notificar cliente</Button>
           </a>
           <Badge>{os.status}</Badge>
+          {os.assinatura_url && <Badge variant="secondary">Assinado</Badge>}
           <Select value={os.status} onValueChange={updateStatus}>
             <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -403,7 +408,7 @@ function FotoUpload({ label, url, onFile }: { label: string; url: string | null;
           <span className="text-[10px] text-muted-foreground mt-1">{label}</span>
         </>
       )}
-      <input type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
+      <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
     </label>
   );
 }

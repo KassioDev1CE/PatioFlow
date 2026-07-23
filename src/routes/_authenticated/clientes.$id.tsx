@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { useState } from "react";
-import { Paperclip, Upload, ExternalLink, Trash2, Car } from "lucide-react";
+import { Paperclip, Upload, ExternalLink, Trash2, Car, FolderOpen } from "lucide-react";
 import { getOficinaId } from "@/lib/patio";
 
 export const Route = createFileRoute("/_authenticated/clientes/$id")({
@@ -120,12 +120,17 @@ function ClienteDetail() {
       <Card>
         <CardHeader className="flex-row items-center justify-between space-y-0">
           <CardTitle className="flex items-center gap-2"><Paperclip className="h-4 w-4" /> Anexos</CardTitle>
-          <label>
+          <div className="flex items-center gap-2">
+            <Link to="/clientes/$id/anexos" params={{ id }}>
+              <Button size="sm" variant="outline"><FolderOpen className="h-4 w-4 mr-1" /> Ver todos</Button>
+            </Link>
+            <label>
             <Button size="sm" asChild disabled={uploading}>
               <span><Upload className="h-4 w-4 mr-1" /> {uploading ? "Enviando..." : "Adicionar"}</span>
             </Button>
             <Input type="file" className="hidden" onChange={(e) => uploadAnexo(e.target.files?.[0] ?? null)} />
-          </label>
+            </label>
+          </div>
         </CardHeader>
         <CardContent>
           {anexos.length === 0 ? (

@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { rastrearOS } from "@/lib/tracking.functions";
+import { rastrearOS, assinarOrcamento } from "@/lib/tracking.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Wrench, Search, Car, Clock, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Wrench, Search, Car, Clock, CheckCircle2, AlertTriangle, PenLine, Eraser } from "lucide-react";
 import { toast } from "sonner";
 import { buildTimeline } from "@/lib/timeline";
 
@@ -30,8 +30,8 @@ function Acompanhar() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
 
-  async function buscar(e: React.FormEvent) {
-    e.preventDefault();
+  async function buscar(e?: React.FormEvent) {
+    e?.preventDefault();
     if (!placa.trim()) return;
     setLoading(true);
     try {
@@ -44,6 +44,14 @@ function Acompanhar() {
       setLoading(false);
     }
   }
+
+  // Pré-carrega busca via ?placa=XXX (usado no QR do PDF)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const p = new URLSearchParams(window.location.search).get("placa");
+    if (p) { setPlaca(p.toUpperCase()); setTimeout(() => buscar(), 0); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="min-h-screen text-foreground">
@@ -107,10 +115,13 @@ function Acompanhar() {
                   <CardHeader>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <CardTitle className="text-base">OS aberta em {new Date(o.created_at).toLocaleDateString("pt-BR")}</CardTitle>
-                      <Badge className="gap-1">
-                        {finalizado ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-                        {o.status}
-                      </Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-[10px]">v{o.versao ?? 1}</Badge>
+                        <Badge className="gap-1">
+                          {finalizado ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+                          {o.status}
+                        </Badge>
+                      </div>
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-3">
@@ -179,6 +190,8 @@ function Acompanhar() {
                         ))}
                       </ol>
                     </div>
+
+                    <SignaturePanel os={o} placa={result.veiculo.placa} onSigned={() => buscar()} />
                   </CardContent>
                 </Card>
               );
@@ -192,6 +205,74 @@ function Acompanhar() {
           </p>
         )}
       </main>
+    </div>
+  );
+}
+
+function SignaturePanel({ os, placa, onSigned }: { os: any; placa: string; onSigned: () => void }) {
+  const assinar = useServerFn(assinarOrcamento);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [drawing, setDrawing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [empty, setEmpty] = useState(true);
+
+  if (os.assinatura_url) {
+    return (
+      <div className="pt-3 border-t border-border/60">
+        <div className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Orçamento assinado</div>
+        <img src={os.assinatura_url} alt="Assinatura" className="h-20 border border-border rounded bg-white p-1" />
+        {os.assinatura_em && <p className="text-[11px] text-muted-foreground mt-1">Assinado em {new Date(os.assinatura_em).toLocaleString("pt-BR")}</p>}
+      </div>
+    );
+  }
+
+  const hasAprovado = (os.itens ?? []).some((i: any) => i.status_item === "Aprovado");
+  if (!hasAprovado) return null;
+
+  function pos(e: React.PointerEvent<HTMLCanvasElement>) {
+    const c = canvasRef.current!; const r = c.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * c.width, y: ((e.clientY - r.top) / r.height) * c.height };
+  }
+  function start(e: React.PointerEvent<HTMLCanvasElement>) {
+    setDrawing(true); const ctx = canvasRef.current!.getContext("2d")!;
+    const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y);
+  }
+  function move(e: React.PointerEvent<HTMLCanvasElement>) {
+    if (!drawing) return; const ctx = canvasRef.current!.getContext("2d")!;
+    ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.strokeStyle = "#111";
+    const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); setEmpty(false);
+  }
+  function end() { setDrawing(false); }
+  function limpar() {
+    const c = canvasRef.current!; c.getContext("2d")!.clearRect(0, 0, c.width, c.height); setEmpty(true);
+  }
+  async function salvar() {
+    if (empty) return toast.error("Assine antes de salvar");
+    setSaving(true);
+    try {
+      const dataUrl = canvasRef.current!.toDataURL("image/png");
+      await assinar({ data: { osId: os.id, placa, assinaturaDataUrl: dataUrl } });
+      toast.success("Orçamento assinado!");
+      onSigned();
+    } catch (e: any) { toast.error(e.message ?? "Falha ao assinar"); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <div className="pt-3 border-t border-border/60 space-y-2">
+      <div className="text-xs uppercase tracking-widest text-muted-foreground flex items-center gap-1">
+        <PenLine className="h-3 w-3" /> Assinar orçamento digital
+      </div>
+      <canvas
+        ref={canvasRef} width={600} height={180}
+        className="w-full h-40 bg-white border border-border rounded touch-none"
+        onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerLeave={end}
+      />
+      <div className="flex gap-2">
+        <Button size="sm" variant="outline" onClick={limpar}><Eraser className="h-3 w-3 mr-1" /> Limpar</Button>
+        <Button size="sm" onClick={salvar} disabled={saving}>{saving ? "Enviando..." : "Confirmar assinatura"}</Button>
+      </div>
+      <p className="text-[11px] text-muted-foreground">Ao assinar, você aprova o orçamento e autoriza a execução dos serviços marcados como "Aprovado".</p>
     </div>
   );
 }
