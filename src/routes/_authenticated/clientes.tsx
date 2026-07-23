@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/clientes")({
   head: () => ({ meta: [{ title: "Clientes — PatioFlow" }] }),
@@ -23,17 +24,17 @@ function Clientes() {
   }
 
   return (
-    <div className="p-6 max-w-4xl">
+    <div className="p-4 sm:p-6 max-w-4xl">
       <h1 className="text-3xl font-bold mb-6" style={{ fontFamily: "Sora, sans-serif" }}>Clientes</h1>
       <Card>
         <CardHeader><CardTitle>{clientes.length} cadastrados</CardTitle></CardHeader>
         <CardContent className="space-y-2">
           {clientes.map((c: any) => (
             <div key={c.id} className="flex items-center justify-between p-3 border border-border rounded-lg">
-              <div>
-                <div className="font-medium">{c.nome}</div>
-                <div className="text-sm text-muted-foreground">{c.whatsapp}</div>
-              </div>
+              <Link to="/clientes/$id" params={{ id: c.id }} className="min-w-0 hover:underline">
+                <div className="font-medium truncate">{c.nome}</div>
+                <div className="text-sm text-muted-foreground truncate">{c.whatsapp}</div>
+              </Link>
               <div className="flex items-center gap-2">
                 {c.inadimplente && <Badge variant="destructive">Inadimplente</Badge>}
                 <Select value={c.status_credito} onValueChange={(v) => updateCredito(c.id, v)}>

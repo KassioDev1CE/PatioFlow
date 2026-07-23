@@ -76,7 +76,7 @@ function ClienteDetail() {
       <div>
         <Link to="/clientes" className="text-xs text-muted-foreground hover:text-foreground">← Voltar</Link>
         <h1 className="text-3xl font-bold mt-1" style={{ fontFamily: "Sora, sans-serif" }}>{cliente.nome}</h1>
-        <p className="text-muted-foreground">{cliente.whatsapp} {cliente.email && `· ${cliente.email}`}</p>
+        <p className="text-muted-foreground">{cliente.whatsapp}</p>
       </div>
 
       <Card>
