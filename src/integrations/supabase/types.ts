@@ -14,16 +14,385 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      clientes: {
+        Row: {
+          created_at: string
+          id: string
+          inadimplente: boolean
+          nome: string
+          oficina_id: string
+          status_credito: string
+          whatsapp: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          inadimplente?: boolean
+          nome: string
+          oficina_id: string
+          status_credito?: string
+          whatsapp: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          inadimplente?: boolean
+          nome?: string
+          oficina_id?: string
+          status_credito?: string
+          whatsapp?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clientes_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financeiro_receber: {
+        Row: {
+          created_at: string
+          data_vencimento: string | null
+          id: string
+          oficina_id: string
+          os_id: string
+          solicitacao_prazo: string
+          status_pagamento: string
+          valor_total: number
+        }
+        Insert: {
+          created_at?: string
+          data_vencimento?: string | null
+          id?: string
+          oficina_id: string
+          os_id: string
+          solicitacao_prazo?: string
+          status_pagamento?: string
+          valor_total: number
+        }
+        Update: {
+          created_at?: string
+          data_vencimento?: string | null
+          id?: string
+          oficina_id?: string
+          os_id?: string
+          solicitacao_prazo?: string
+          status_pagamento?: string
+          valor_total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financeiro_receber_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financeiro_receber_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "ordens_servico"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      itens_orcamento: {
+        Row: {
+          created_at: string
+          foto_antiga_url: string | null
+          foto_nova_url: string | null
+          id: string
+          nome_item: string
+          oficina_id: string
+          os_id: string
+          status_item: string
+          valor: number
+        }
+        Insert: {
+          created_at?: string
+          foto_antiga_url?: string | null
+          foto_nova_url?: string | null
+          id?: string
+          nome_item: string
+          oficina_id: string
+          os_id: string
+          status_item?: string
+          valor?: number
+        }
+        Update: {
+          created_at?: string
+          foto_antiga_url?: string | null
+          foto_nova_url?: string | null
+          id?: string
+          nome_item?: string
+          oficina_id?: string
+          os_id?: string
+          status_item?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "itens_orcamento_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "itens_orcamento_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "ordens_servico"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      oficinas: {
+        Row: {
+          created_at: string
+          criada_por: string
+          id: string
+          nome: string
+        }
+        Insert: {
+          created_at?: string
+          criada_por: string
+          id?: string
+          nome?: string
+        }
+        Update: {
+          created_at?: string
+          criada_por?: string
+          id?: string
+          nome?: string
+        }
+        Relationships: []
+      }
+      ordens_servico: {
+        Row: {
+          assinatura_vistoria_url: string | null
+          avarias_texto: string | null
+          created_at: string
+          id: string
+          oficina_id: string
+          resumo_ia: string | null
+          sintomas: string | null
+          status: string
+          status_updated_at: string
+          tempo_limite_minutos: number
+          veiculo_id: string
+        }
+        Insert: {
+          assinatura_vistoria_url?: string | null
+          avarias_texto?: string | null
+          created_at?: string
+          id?: string
+          oficina_id: string
+          resumo_ia?: string | null
+          sintomas?: string | null
+          status?: string
+          status_updated_at?: string
+          tempo_limite_minutos?: number
+          veiculo_id: string
+        }
+        Update: {
+          assinatura_vistoria_url?: string | null
+          avarias_texto?: string | null
+          created_at?: string
+          id?: string
+          oficina_id?: string
+          resumo_ia?: string | null
+          sintomas?: string | null
+          status?: string
+          status_updated_at?: string
+          tempo_limite_minutos?: number
+          veiculo_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ordens_servico_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ordens_servico_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          id: string
+          nome: string | null
+          oficina_id: string
+        }
+        Insert: {
+          created_at?: string
+          id: string
+          nome?: string | null
+          oficina_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nome?: string | null
+          oficina_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          oficina_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          oficina_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          oficina_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      veiculos: {
+        Row: {
+          ano: number | null
+          cliente_id: string
+          created_at: string
+          id: string
+          modelo: string
+          oficina_id: string
+          placa: string
+          quilometragem: number | null
+        }
+        Insert: {
+          ano?: number | null
+          cliente_id: string
+          created_at?: string
+          id?: string
+          modelo: string
+          oficina_id: string
+          placa: string
+          quilometragem?: number | null
+        }
+        Update: {
+          ano?: number | null
+          cliente_id?: string
+          created_at?: string
+          id?: string
+          modelo?: string
+          oficina_id?: string
+          placa?: string
+          quilometragem?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "veiculos_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "veiculos_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vistoria_fotos: {
+        Row: {
+          created_at: string
+          id: string
+          lado: string
+          oficina_id: string
+          os_id: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          lado: string
+          oficina_id: string
+          os_id: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lado?: string
+          oficina_id?: string
+          os_id?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vistoria_fotos_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vistoria_fotos_os_id_fkey"
+            columns: ["os_id"]
+            isOneToOne: false
+            referencedRelation: "ordens_servico"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      current_oficina_id: { Args: never; Returns: string }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "owner" | "atendente" | "mecanico"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +519,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["owner", "atendente", "mecanico"],
+    },
   },
 } as const
