@@ -242,13 +242,27 @@ function OrcamentoPanel({ osId, itens, os }: { osId: string; itens: any[]; os: a
   const qc = useQueryClient();
   const [nome, setNome] = useState("");
   const [valor, setValor] = useState("");
+  const [pecaId, setPecaId] = useState<string>("");
+  const [qtd, setQtd] = useState("1");
+
+  const { data: pecas = [] } = useQuery({
+    queryKey: ["pecas"],
+    queryFn: async () => (await supabase.from("pecas").select("id, nome, preco_venda, estoque_atual").order("nome")).data ?? [],
+  });
 
   async function addItem() {
-    if (!nome || !valor) return;
     const oficina_id = await getOficinaId();
-    const { error } = await supabase.from("itens_orcamento").insert({ oficina_id, os_id: osId, nome_item: nome, valor: +valor });
+    let payload: any = { oficina_id, os_id: osId, nome_item: nome, valor: +valor, quantidade: +qtd || 1 };
+    if (pecaId) {
+      const p: any = pecas.find((x: any) => x.id === pecaId);
+      if (!p) return toast.error("Peça inválida");
+      payload = { ...payload, peca_id: pecaId, nome_item: p.nome, valor: Number(p.preco_venda) * (+qtd || 1) };
+    } else if (!nome || !valor) {
+      return toast.error("Informe uma peça ou nome + valor");
+    }
+    const { error } = await supabase.from("itens_orcamento").insert(payload);
     if (error) return toast.error(error.message);
-    setNome(""); setValor("");
+    setNome(""); setValor(""); setPecaId(""); setQtd("1");
     qc.invalidateQueries({ queryKey: ["itens", osId] });
   }
 
@@ -290,9 +304,20 @@ function OrcamentoPanel({ osId, itens, os }: { osId: string; itens: any[]; os: a
         </a>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex gap-2">
-          <Input placeholder="Nome do serviço/peça" value={nome} onChange={(e) => setNome(e.target.value)} />
-          <Input type="number" step="0.01" placeholder="Valor" className="w-32" value={valor} onChange={(e) => setValor(e.target.value)} />
+        <div className="grid gap-2 md:grid-cols-[1fr_1fr_90px_90px_auto]">
+          <Select value={pecaId} onValueChange={setPecaId}>
+            <SelectTrigger><SelectValue placeholder="Peça do estoque (opcional)" /></SelectTrigger>
+            <SelectContent>
+              {pecas.map((p: any) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.nome} — R$ {Number(p.preco_venda).toFixed(2)} · {p.estoque_atual} em estoque
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Input placeholder="ou serviço avulso" value={nome} onChange={(e) => setNome(e.target.value)} disabled={!!pecaId} />
+          <Input type="number" step="0.01" placeholder="Valor" value={valor} onChange={(e) => setValor(e.target.value)} disabled={!!pecaId} />
+          <Input type="number" min="1" placeholder="Qtd" value={qtd} onChange={(e) => setQtd(e.target.value)} />
           <Button onClick={addItem}>Adicionar</Button>
         </div>
 
@@ -303,7 +328,10 @@ function OrcamentoPanel({ osId, itens, os }: { osId: string; itens: any[]; os: a
             <div key={i.id} className="border border-border rounded-lg p-3 grid gap-3 md:grid-cols-[1fr_auto_auto_auto]">
               <div>
                 <div className="font-medium">{i.nome_item}</div>
-                <div className="text-sm text-muted-foreground">R$ {Number(i.valor).toFixed(2)}</div>
+                <div className="text-sm text-muted-foreground">
+                  R$ {Number(i.valor).toFixed(2)} {i.quantidade > 1 && `· ${i.quantidade} un`}
+                  {i.peca_id && <span className="ml-2 text-xs px-1.5 py-0.5 rounded bg-primary/15 text-primary">estoque</span>}
+                </div>
               </div>
               <FotoUpload label="Antes" url={i.foto_antiga_url} onFile={(f) => uploadFoto(i.id, "foto_antiga_url", f)} />
               <FotoUpload label="Depois" url={i.foto_nova_url} onFile={(f) => uploadFoto(i.id, "foto_nova_url", f)} />
