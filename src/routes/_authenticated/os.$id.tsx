@@ -429,11 +429,14 @@ function OrcamentoPanel({ osId, itens, os }: { osId: string; itens: any[]; os: a
   const [valor, setValor] = useState("");
   const [pecaId, setPecaId] = useState<string>("");
   const [qtd, setQtd] = useState("1");
+  const [pecaOpen, setPecaOpen] = useState(false);
 
   const { data: pecas = [] } = useQuery({
     queryKey: ["pecas"],
     queryFn: async () => (await supabase.from("pecas").select("id, nome, preco_venda, estoque_atual, codigo_barras, sku").order("nome")).data ?? [],
   });
+
+  const pecaSelecionada: any = pecas.find((x: any) => x.id === pecaId);
 
   function onBarcode(code: string) {
     const p: any = pecas.find((x: any) => x.codigo_barras === code || x.sku === code);
@@ -497,16 +500,48 @@ function OrcamentoPanel({ osId, itens, os }: { osId: string; itens: any[]; os: a
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-2 md:grid-cols-[1fr_1fr_90px_90px_auto]">
-          <Select value={pecaId} onValueChange={setPecaId}>
-            <SelectTrigger><SelectValue placeholder="Peça do estoque (opcional)" /></SelectTrigger>
-            <SelectContent>
-              {pecas.map((p: any) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.nome} — R$ {Number(p.preco_venda).toFixed(2)} · {p.estoque_atual} em estoque
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Popover open={pecaOpen} onOpenChange={setPecaOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" role="combobox" className="justify-between font-normal truncate">
+                <span className="truncate max-w-[calc(100%-1.5rem)] text-left">
+                  {pecaSelecionada
+                    ? `${pecaSelecionada.nome} — R$ ${Number(pecaSelecionada.preco_venda).toFixed(2)}`
+                    : "Peça do estoque (opcional)"}
+                </span>
+                <Search className="h-4 w-4 opacity-50 shrink-0 ml-2" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="p-0 w-[min(90vw,26rem)]" align="start">
+              <Command>
+                <CommandInput placeholder="Buscar por nome, SKU ou código..." />
+                <CommandList>
+                  <CommandEmpty>Nenhuma peça encontrada.</CommandEmpty>
+                  <CommandGroup>
+                    {pecaId && (
+                      <CommandItem value="__clear__" onSelect={() => { setPecaId(""); setPecaOpen(false); }}>
+                        <span className="text-muted-foreground">Limpar seleção</span>
+                      </CommandItem>
+                    )}
+                    {pecas.map((p: any) => (
+                      <CommandItem
+                        key={p.id}
+                        value={`${p.nome} ${p.sku ?? ""} ${p.codigo_barras ?? ""}`}
+                        onSelect={() => { setPecaId(p.id); setPecaOpen(false); }}
+                      >
+                        <div className="flex flex-col min-w-0 flex-1">
+                          <span className="truncate">{p.nome}</span>
+                          <span className="text-[11px] text-muted-foreground truncate">
+                            R$ {Number(p.preco_venda).toFixed(2)} · {p.estoque_atual} em estoque
+                            {p.sku ? ` · ${p.sku}` : ""}
+                          </span>
+                        </div>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
           <Input placeholder="ou serviço avulso" value={nome} onChange={(e) => setNome(e.target.value)} disabled={!!pecaId} />
           <Input type="number" step="0.01" placeholder="Valor" value={valor} onChange={(e) => setValor(e.target.value)} disabled={!!pecaId} />
           <Input type="number" min="1" placeholder="Qtd" value={qtd} onChange={(e) => setQtd(e.target.value)} />
