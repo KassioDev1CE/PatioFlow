@@ -275,6 +275,38 @@ function ItemSignatureModal({ placa, osId, itemId, nomeItem, onClose, onDone }: 
   const [drawing, setDrawing] = useState(false);
   const [empty, setEmpty] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [modo, setModo] = useState<"assinatura" | "selfie">("assinatura");
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [selfieDataUrl, setSelfieDataUrl] = useState<string | null>(null);
+
+  async function startCamera() {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: 640, height: 480 }, audio: false,
+      });
+      setStream(s);
+      if (videoRef.current) { videoRef.current.srcObject = s; await videoRef.current.play(); }
+    } catch (e: any) { toast.error("Não foi possível acessar a câmera: " + (e.message ?? e)); }
+  }
+  function stopCamera() {
+    stream?.getTracks().forEach((t) => t.stop());
+    setStream(null);
+  }
+  function capturarSelfie() {
+    const v = videoRef.current; if (!v) return;
+    const c = document.createElement("canvas");
+    c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+    c.getContext("2d")!.drawImage(v, 0, 0, c.width, c.height);
+    setSelfieDataUrl(c.toDataURL("image/jpeg", 0.85));
+    stopCamera();
+  }
+  function refazerSelfie() { setSelfieDataUrl(null); startCamera(); }
+
+  async function trocarModo(m: "assinatura" | "selfie") {
+    stopCamera(); setSelfieDataUrl(null); setModo(m);
+    if (m === "selfie") await startCamera();
+  }
 
   function pos(e: React.PointerEvent<HTMLCanvasElement>) {
     const c = canvasRef.current!; const r = c.getBoundingClientRect();
@@ -294,39 +326,69 @@ function ItemSignatureModal({ placa, osId, itemId, nomeItem, onClose, onDone }: 
     const c = canvasRef.current!; c.getContext("2d")!.clearRect(0, 0, c.width, c.height); setEmpty(true);
   }
   async function confirmar() {
-    if (empty) return toast.error("Assine antes de aprovar");
+    if (modo === "assinatura" && empty) return toast.error("Assine antes de aprovar");
+    if (modo === "selfie" && !selfieDataUrl) return toast.error("Capture uma selfie antes de aprovar");
     setSaving(true);
     try {
-      const dataUrl = canvasRef.current!.toDataURL("image/png");
       const { decidirItem } = await import("@/lib/tracking.functions");
-      await decidirItem({ data: { osId, itemId, placa, aprovar: true, assinaturaDataUrl: dataUrl } });
-      toast.success("Item aprovado e assinado");
+      const payload: any = { osId, itemId, placa, aprovar: true, metodo: modo };
+      if (modo === "assinatura") payload.assinaturaDataUrl = canvasRef.current!.toDataURL("image/png");
+      else payload.selfieDataUrl = selfieDataUrl!;
+      await decidirItem({ data: payload });
+      stopCamera();
+      toast.success(modo === "selfie" ? "Item aprovado com selfie" : "Item aprovado e assinado");
       onDone();
     } catch (e: any) { toast.error(e.message ?? "Falha"); }
     finally { setSaving(false); }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => { stopCamera(); onClose(); }}>
       <div className="bg-card border border-border rounded-2xl max-w-lg w-full p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
         <div>
           <div className="text-xs uppercase tracking-widest text-muted-foreground">Aprovar item</div>
           <div className="font-semibold" style={{ fontFamily: "Sora, sans-serif" }}>{nomeItem}</div>
           <p className="text-xs text-muted-foreground mt-1">
-            Sua assinatura autoriza a execução deste item. Ela ficará registrada como prova de aprovação.
+            Escolha como comprovar a aprovação: sua assinatura ou uma selfie. Ambas têm validade jurídica como prova de consentimento (MP 2.200-2/2001), com registro de data, hora e IP.
           </p>
         </div>
-        <canvas
-          ref={canvasRef} width={600} height={200}
-          className="w-full h-44 bg-white border border-border rounded touch-none"
-          onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerLeave={end}
-        />
+        <div className="flex gap-1 p-1 rounded-lg bg-muted/50 border border-border/60 text-xs">
+          <button type="button" onClick={() => trocarModo("assinatura")}
+            className={`flex-1 py-1.5 rounded-md ${modo === "assinatura" ? "bg-background shadow-sm font-medium" : "text-muted-foreground"}`}>
+            ✍️ Assinar
+          </button>
+          <button type="button" onClick={() => trocarModo("selfie")}
+            className={`flex-1 py-1.5 rounded-md ${modo === "selfie" ? "bg-background shadow-sm font-medium" : "text-muted-foreground"}`}>
+            🤳 Selfie
+          </button>
+        </div>
+        {modo === "assinatura" ? (
+          <canvas
+            ref={canvasRef} width={600} height={200}
+            className="w-full h-44 bg-white border border-border rounded touch-none"
+            onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerLeave={end}
+          />
+        ) : (
+          <div className="relative w-full aspect-video bg-black rounded overflow-hidden border border-border">
+            {selfieDataUrl ? (
+              <img src={selfieDataUrl} alt="Selfie" className="w-full h-full object-cover" />
+            ) : (
+              <video ref={videoRef} playsInline muted className="w-full h-full object-cover" style={{ transform: "scaleX(-1)" }} />
+            )}
+          </div>
+        )}
         <div className="flex justify-between gap-2">
-          <Button size="sm" variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button size="sm" variant="ghost" onClick={() => { stopCamera(); onClose(); }}>Cancelar</Button>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={limpar}><Eraser className="h-3 w-3 mr-1" /> Limpar</Button>
+            {modo === "assinatura" ? (
+              <Button size="sm" variant="outline" onClick={limpar}><Eraser className="h-3 w-3 mr-1" /> Limpar</Button>
+            ) : selfieDataUrl ? (
+              <Button size="sm" variant="outline" onClick={refazerSelfie}>Refazer</Button>
+            ) : (
+              <Button size="sm" variant="outline" onClick={capturarSelfie} disabled={!stream}>📸 Capturar</Button>
+            )}
             <Button size="sm" onClick={confirmar} disabled={saving}>
-              <Check className="h-3 w-3 mr-1" /> {saving ? "Enviando..." : "Aprovar e assinar"}
+              <Check className="h-3 w-3 mr-1" /> {saving ? "Enviando..." : "Aprovar"}
             </Button>
           </div>
         </div>
