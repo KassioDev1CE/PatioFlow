@@ -247,6 +247,9 @@ export type Database = {
           decidido_em: string | null
           decidido_por_cliente: boolean
           foto_antiga_url: string | null
+          foto_aprovacao_em: string | null
+          foto_aprovacao_ip: string | null
+          foto_aprovacao_url: string | null
           foto_nova_url: string | null
           id: string
           nome_item: string
@@ -267,6 +270,9 @@ export type Database = {
           decidido_em?: string | null
           decidido_por_cliente?: boolean
           foto_antiga_url?: string | null
+          foto_aprovacao_em?: string | null
+          foto_aprovacao_ip?: string | null
+          foto_aprovacao_url?: string | null
           foto_nova_url?: string | null
           id?: string
           nome_item: string
@@ -287,6 +293,9 @@ export type Database = {
           decidido_em?: string | null
           decidido_por_cliente?: boolean
           foto_antiga_url?: string | null
+          foto_aprovacao_em?: string | null
+          foto_aprovacao_ip?: string | null
+          foto_aprovacao_url?: string | null
           foto_nova_url?: string | null
           id?: string
           nome_item?: string
@@ -395,18 +404,21 @@ export type Database = {
       }
       oficinas: {
         Row: {
+          ativa: boolean
           created_at: string
           criada_por: string
           id: string
           nome: string
         }
         Insert: {
+          ativa?: boolean
           created_at?: string
           criada_por: string
           id?: string
           nome?: string
         }
         Update: {
+          ativa?: boolean
           created_at?: string
           criada_por?: string
           id?: string
@@ -784,6 +796,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_atualizar_oficina: {
+        Args: { _ativa?: boolean; _nome?: string; _oficina_id: string }
+        Returns: undefined
+      }
+      admin_criar_oficina: {
+        Args: { _nome: string; _owner_user_id?: string }
+        Returns: string
+      }
       admin_definir_role: {
         Args: {
           _conceder: boolean
@@ -792,6 +812,11 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_excluir_oficina: {
+        Args: { _oficina_id: string }
+        Returns: undefined
+      }
+      admin_excluir_usuario: { Args: { _user_id: string }; Returns: undefined }
       admin_listar_oficinas: {
         Args: never
         Returns: {
@@ -838,6 +863,10 @@ export type Database = {
         }[]
       }
       admin_metricas_globais: { Args: never; Returns: Json }
+      admin_mover_usuario: {
+        Args: { _oficina_id: string; _user_id: string }
+        Returns: undefined
+      }
       current_oficina_id: { Args: never; Returns: string }
       dashboard_metrics: {
         Args: never
