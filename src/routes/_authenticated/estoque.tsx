@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getOficinaId } from "@/lib/patio";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useState } from "react";
-import { AlertTriangle, Package, Plus, Search } from "lucide-react";
+import { AlertTriangle, Package, Plus, Search, Upload } from "lucide-react";
 import { BarcodeScannerButton, generateSku } from "@/components/BarcodeScanner";
 import { useSession } from "@/lib/session";
 import { Lock } from "lucide-react";
@@ -96,6 +96,13 @@ function Estoque() {
           <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
             <Lock className="h-3 w-3" /> Modo consulta — mecânicos podem apenas visualizar o estoque.
           </p>
+        )}
+        {!readOnly && (
+          <div className="mt-3">
+            <Button asChild variant="outline" size="sm">
+              <Link to="/estoque/importar"><Upload className="h-4 w-4 mr-2" /> Importar CSV / NFe</Link>
+            </Button>
+          </div>
         )}
       </div>
 
