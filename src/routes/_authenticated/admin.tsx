@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import {
   Shield, Building2, Users, ClipboardList, Eye, DollarSign, TrendingUp, Package,
   AlertTriangle, Search, ShieldCheck, ShieldOff, Loader2, Lock, History, Download,
-  Plus, Pencil, Trash2, Power, PowerOff, ArrowRightLeft, UserX,
+  Plus, Pencil, Trash2, Power, PowerOff, ArrowRightLeft, UserX, Ticket, Copy, KeyRound,
 } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -102,6 +102,7 @@ function AdminPanel({ me }: { me: any }) {
         <TabsList className="w-full flex-wrap h-auto justify-start">
           <TabsTrigger value="oficinas"><Building2 className="h-4 w-4 mr-1" /> Oficinas</TabsTrigger>
           <TabsTrigger value="usuarios"><Users className="h-4 w-4 mr-1" /> Usuários</TabsTrigger>
+          <TabsTrigger value="convites"><Ticket className="h-4 w-4 mr-1" /> Convites</TabsTrigger>
           <TabsTrigger value="os"><ClipboardList className="h-4 w-4 mr-1" /> OS Recentes</TabsTrigger>
           <TabsTrigger value="visualizacoes"><Eye className="h-4 w-4 mr-1" /> Visualizações</TabsTrigger>
           <TabsTrigger value="auditoria"><History className="h-4 w-4 mr-1" /> Auditoria</TabsTrigger>
@@ -109,6 +110,7 @@ function AdminPanel({ me }: { me: any }) {
 
         <TabsContent value="oficinas"><OficinasTab /></TabsContent>
         <TabsContent value="usuarios"><UsuariosTab meId={me.userId} /></TabsContent>
+        <TabsContent value="convites"><ConvitesTab /></TabsContent>
         <TabsContent value="os"><OsRecentesTab /></TabsContent>
         <TabsContent value="visualizacoes"><VisualizacoesTab /></TabsContent>
         <TabsContent value="auditoria"><AuditoriaTab /></TabsContent>
