@@ -800,6 +800,20 @@ export type Database = {
         Args: { _ativa?: boolean; _nome?: string; _oficina_id: string }
         Returns: undefined
       }
+      admin_criar_convite: {
+        Args: {
+          _email?: string
+          _expira_em?: string
+          _nome?: string
+          _oficina_id: string
+          _role: Database["public"]["Enums"]["app_role"]
+          _telefone?: string
+        }
+        Returns: {
+          codigo: string
+          id: string
+        }[]
+      }
       admin_criar_oficina: {
         Args: { _nome: string; _owner_user_id?: string }
         Returns: string
@@ -812,11 +826,37 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_definir_role_v2: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: undefined
+      }
       admin_excluir_oficina: {
         Args: { _oficina_id: string }
         Returns: undefined
       }
       admin_excluir_usuario: { Args: { _user_id: string }; Returns: undefined }
+      admin_listar_convites: {
+        Args: never
+        Returns: {
+          codigo: string
+          created_at: string
+          criado_por_nome: string
+          email_convidado: string
+          expira_em: string
+          id: string
+          nome_convidado: string
+          oficina_id: string
+          oficina_nome: string
+          role: string
+          status: string
+          telefone_convidado: string
+          usado_em: string
+          usado_por_nome: string
+        }[]
+      }
       admin_listar_oficinas: {
         Args: never
         Returns: {
@@ -867,6 +907,7 @@ export type Database = {
         Args: { _oficina_id: string; _user_id: string }
         Returns: undefined
       }
+      admin_revogar_convite: { Args: { _id: string }; Returns: undefined }
       current_oficina_id: { Args: never; Returns: string }
       dashboard_metrics: {
         Args: never
