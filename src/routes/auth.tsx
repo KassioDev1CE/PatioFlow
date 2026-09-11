@@ -44,10 +44,23 @@ function AuthPage() {
 
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
-    if (!codigoConvite.trim()) {
+    const codigo = codigoConvite.trim();
+    if (!codigo) {
       return toast.error("Cadastro requer código de convite. Solicite ao dono da oficina.");
     }
     setLoading(true);
+
+    const { data: check, error: checkError } = await supabase.rpc("validar_convite", { _codigo: codigo });
+    const convite = Array.isArray(check) ? check[0] : null;
+    if (checkError) {
+      setLoading(false);
+      return toast.error("Não foi possível validar o convite. Tente novamente.");
+    }
+    if (!convite?.valido) {
+      setLoading(false);
+      return toast.error(convite?.motivo ?? "Código de convite inválido.");
+    }
+
     const { error } = await supabase.auth.signUp({
       email,
       password,
@@ -55,13 +68,29 @@ function AuthPage() {
         emailRedirectTo: window.location.origin,
         data: {
           nome,
-          codigo_convite: codigoConvite.trim(),
+          codigo_convite: codigo,
         },
       },
     });
     setLoading(false);
-    if (error) return toast.error(error.message);
-    toast.success("Conta criada! Faça login para acessar a oficina.");
+    if (error) {
+      const msg = error.message.toLowerCase();
+      if (msg.includes("already registered") || msg.includes("already been registered")) {
+        return toast.error("Este e-mail já possui conta. Use a aba Entrar.");
+      }
+      if (msg.includes("database error")) {
+        return toast.error("Convite indisponível. Peça um novo código ao administrador.");
+      }
+      return toast.error(error.message);
+    }
+
+    const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
+    if (loginError) {
+      toast.success("Conta criada! Faça login para acessar a oficina.");
+      return;
+    }
+    toast.success(`Bem-vindo à ${convite.oficina_nome}!`);
+    navigate({ to: "/dashboard" });
   }
 
   return (
