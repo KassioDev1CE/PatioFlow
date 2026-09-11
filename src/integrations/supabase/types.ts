@@ -936,6 +936,16 @@ export type Database = {
         Args: { _os_id: string; _versao: number }
         Returns: undefined
       }
+      validar_convite: {
+        Args: { _codigo: string }
+        Returns: {
+          motivo: string
+          nome_convidado: string
+          oficina_nome: string
+          role: string
+          valido: boolean
+        }[]
+      }
     }
     Enums: {
       app_role: "owner" | "atendente" | "mecanico" | "super_admin"
