@@ -9,11 +9,18 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { RequireRole } from "@/components/RequireRole";
 
 export const Route = createFileRoute("/_authenticated/os/nova")({
   head: () => ({ meta: [{ title: "Nova OS — PatioFlow" }] }),
-  component: NovaOS,
+  component: () => (
+    <RequireRole allow={["owner", "atendente"]}>
+      <NovaOS />
+    </RequireRole>
+  ),
 });
+
+const soDigitos = (v: string) => v.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
 
 function NovaOS() {
   const navigate = useNavigate();

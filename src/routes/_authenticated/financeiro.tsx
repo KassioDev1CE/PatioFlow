@@ -7,10 +7,15 @@ import { Button } from "@/components/ui/button";
 import { AlertCircle, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { waLink, msgCobranca } from "@/lib/messaging";
+import { RequireRole } from "@/components/RequireRole";
 
 export const Route = createFileRoute("/_authenticated/financeiro")({
   head: () => ({ meta: [{ title: "Financeiro — PatioFlow" }] }),
-  component: Financeiro,
+  component: () => (
+    <RequireRole allow={["owner", "atendente"]}>
+      <Financeiro />
+    </RequireRole>
+  ),
 });
 
 function Financeiro() {
