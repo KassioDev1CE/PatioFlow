@@ -13,7 +13,11 @@ import { getOficinaId } from "@/lib/patio";
 
 export const Route = createFileRoute("/_authenticated/clientes/$id")({
   head: () => ({ meta: [{ title: "Cliente — PatioFlow" }] }),
-  component: ClienteDetail,
+  component: () => (
+    <RequireRole allow={["owner", "atendente"]}>
+      <ClienteDetail />
+    </RequireRole>
+  ),
 });
 
 function ClienteDetail() {

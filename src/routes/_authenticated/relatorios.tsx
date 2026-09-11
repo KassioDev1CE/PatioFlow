@@ -16,7 +16,11 @@ export const Route = createFileRoute("/_authenticated/relatorios")({
       { name: "description", content: "Faturamento, OS finalizadas, ticket médio e exportação CSV." },
     ],
   }),
-  component: Relatorios,
+  component: () => (
+    <RequireRole allow={["owner", "atendente"]}>
+      <Relatorios />
+    </RequireRole>
+  ),
 });
 
 function Relatorios() {

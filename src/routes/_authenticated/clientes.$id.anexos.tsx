@@ -8,10 +8,15 @@ import { toast } from "sonner";
 import { useState } from "react";
 import { Paperclip, Upload, ExternalLink, Trash2, Download } from "lucide-react";
 import { getOficinaId } from "@/lib/patio";
+import { RequireRole } from "@/components/RequireRole";
 
 export const Route = createFileRoute("/_authenticated/clientes/$id/anexos")({
   head: () => ({ meta: [{ title: "Anexos do cliente — PatioFlow" }] }),
-  component: AnexosPage,
+  component: () => (
+    <RequireRole allow={["owner", "atendente"]}>
+      <AnexosPage />
+    </RequireRole>
+  ),
 });
 
 function AnexosPage() {

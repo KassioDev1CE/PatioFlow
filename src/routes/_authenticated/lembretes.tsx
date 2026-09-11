@@ -15,7 +15,11 @@ export const Route = createFileRoute("/_authenticated/lembretes")({
       { name: "description", content: "Pós-venda preditivo: revisões e retornos agendados." },
     ],
   }),
-  component: Lembretes,
+  component: () => (
+    <RequireRole allow={["owner", "atendente"]}>
+      <Lembretes />
+    </RequireRole>
+  ),
 });
 
 function Lembretes() {

@@ -5,10 +5,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Link } from "@tanstack/react-router";
+import { RequireRole } from "@/components/RequireRole";
 
 export const Route = createFileRoute("/_authenticated/clientes")({
   head: () => ({ meta: [{ title: "Clientes — PatioFlow" }] }),
-  component: Clientes,
+  component: () => (
+    <RequireRole allow={["owner", "atendente"]}>
+      <Clientes />
+    </RequireRole>
+  ),
 });
 
 function Clientes() {
