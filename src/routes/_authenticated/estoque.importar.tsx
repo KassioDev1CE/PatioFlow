@@ -56,7 +56,7 @@ function ImportarEstoque() {
         <TabsList className="grid grid-cols-3 w-full max-w-xl">
           <TabsTrigger value="csv" className="gap-2"><FileSpreadsheet className="h-4 w-4" /> CSV</TabsTrigger>
           <TabsTrigger value="xml" className="gap-2"><FileCode2 className="h-4 w-4" /> XML (NFe)</TabsTrigger>
-          <TabsTrigger value="migrar" className="gap-2"><FileCode2 className="h-4 w-4" /> Migrar sistema</TabsTrigger>
+          <TabsTrigger value="migrar" className="gap-2"><FileCode2 className="h-4 w-4" /> XML produtos</TabsTrigger>
         </TabsList>
 
         <TabsContent value="csv" className="mt-6">
@@ -395,6 +395,7 @@ function MigracaoImporter() {
   const [file, setFile] = useState<File | null>(null);
   const [rows, setRows] = useState<MigRow[]>([]);
   const [loading, setLoading] = useState(false);
+  const [modo, setModo] = useState<"novos" | "migrar">("novos");
 
   async function parseFile(f: File) {
     setFile(f);
@@ -439,7 +440,9 @@ function MigracaoImporter() {
           const { data } = await supabase.from("pecas").select("id").eq("oficina_id", oficina_id).eq("codigo_barras", r.codigo).maybeSingle();
           existente = data;
         }
-        if (existente) {
+        if (existente && modo === "novos") {
+          ignorados++;
+        } else if (existente) {
           const { error } = await supabase.from("pecas").update({
             nome: r.nome, estoque_atual: r.quantidade, custo: r.custo, preco_venda: r.venda, estoque_minimo: r.minimo,
           }).eq("id", existente.id);
@@ -454,10 +457,10 @@ function MigracaoImporter() {
           criados++;
         }
       }
-      toast.success(`Migração concluída · ${criados} nova(s), ${atualizados} atualizada(s).`);
+      toast.success(`Concluído · ${criados} novo(s), ${atualizados} atualizado(s)${ignorados ? `, ${ignorados} já existente(s) ignorado(s)` : ""}.`);
       clear();
     } catch (e: any) {
-      toast.error(e.message ?? "Falha na migração");
+      toast.error(e.message ?? "Falha na importação");
     } finally {
       setLoading(false);
     }
@@ -465,17 +468,29 @@ function MigracaoImporter() {
 
   return (
     <div className="space-y-6">
+      <div className="grid sm:grid-cols-2 gap-2 max-w-xl">
+        {([
+          ["novos", "Cadastrar novos produtos", "Cria apenas os produtos que ainda não existem."],
+          ["migrar", "Migrar de outro sistema", "Cria os novos e atualiza saldo/preço dos existentes."],
+        ] as const).map(([v, t, d]) => (
+          <button key={v} type="button" onClick={() => setModo(v)}
+            className={`text-left border rounded-md px-3 py-2 transition-colors ${modo === v ? "border-primary bg-primary/5" : "border-border hover:border-foreground/30"}`}>
+            <div className="text-sm font-medium">{t}</div>
+            <div className="text-xs text-muted-foreground">{d}</div>
+          </button>
+        ))}
+      </div>
       <p className="text-sm text-muted-foreground">
-        Vindo de outro sistema? Exporte o cadastro de produtos/estoque em XML e envie aqui. Reconhecemos automaticamente
-        nome, código, quantidade, custo, preço de venda e estoque mínimo. Peças com o mesmo código terão o saldo substituído.
+        Envie um XML de produtos (de outro sistema ou nota fiscal). Reconhecemos automaticamente
+        nome, código, quantidade, custo, preço de venda e estoque mínimo.
       </p>
       <Dropzone accept=".xml,text/xml,application/xml" onFile={parseFile} file={file} onClear={clear}
-        hint="XML de estoque exportado de qualquer sistema" />
+        hint="XML de produtos / estoque" />
       {rows.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="text-sm text-muted-foreground">{rows.length} produto(s) encontrados</div>
-            <Button onClick={migrar} disabled={loading}>{loading ? "Migrando…" : "Migrar estoque"}</Button>
+            <Button onClick={migrar} disabled={loading}>{loading ? "Importando…" : modo === "novos" ? "Cadastrar produtos" : "Migrar estoque"}</Button>
           </div>
           <PreviewTable
             columns={["Código", "Nome", "Qtd", "Custo", "Venda", "Mínimo"]}
