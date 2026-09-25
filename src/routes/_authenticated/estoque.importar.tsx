@@ -53,9 +53,10 @@ function ImportarEstoque() {
       </div>
 
       <Tabs defaultValue="csv" className="w-full">
-        <TabsList className="grid grid-cols-2 w-full max-w-md">
+        <TabsList className="grid grid-cols-3 w-full max-w-xl">
           <TabsTrigger value="csv" className="gap-2"><FileSpreadsheet className="h-4 w-4" /> CSV</TabsTrigger>
           <TabsTrigger value="xml" className="gap-2"><FileCode2 className="h-4 w-4" /> XML (NFe)</TabsTrigger>
+          <TabsTrigger value="migrar" className="gap-2"><FileCode2 className="h-4 w-4" /> Migrar sistema</TabsTrigger>
         </TabsList>
 
         <TabsContent value="csv" className="mt-6">
@@ -63,6 +64,9 @@ function ImportarEstoque() {
         </TabsContent>
         <TabsContent value="xml" className="mt-6">
           <NfeImporter />
+        </TabsContent>
+        <TabsContent value="migrar" className="mt-6">
+          <MigracaoImporter />
         </TabsContent>
       </Tabs>
     </div>
@@ -328,6 +332,154 @@ function NfeImporter() {
           <PreviewTable
             columns={["Código", "Nome do Produto", "Quantidade", "Valor Unitário"]}
             rows={rows.map((r) => [r.codigo || "—", r.nome, String(r.quantidade), `R$ ${r.custo.toFixed(2)}`])}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Migração (XML genérico de outro sistema) ---------------- */
+type MigRow = { nome: string; codigo: string; quantidade: number; custo: number; venda: number; minimo: number };
+
+const KEYS = {
+  nome: ["nome", "descricao", "descrição", "produto", "xprod", "name", "description", "desc", "nomeproduto", "descricaoproduto"],
+  codigo: ["codigo", "código", "cod", "sku", "cprod", "ean", "cean", "gtin", "codigobarras", "codigo_barras", "referencia", "ref", "code", "id"],
+  quantidade: ["quantidade", "qtd", "qtde", "estoque", "saldo", "qcom", "estoqueatual", "estoque_atual", "quantity", "stock"],
+  custo: ["custo", "precocusto", "preco_custo", "valorcusto", "vuncom", "customedio", "cost"],
+  venda: ["precovenda", "preco_venda", "venda", "preco", "valorvenda", "valor", "price"],
+  minimo: ["estoqueminimo", "estoque_minimo", "minimo", "min", "minstock"],
+};
+
+function norm(k: string) {
+  return k.replace(/^@_/, "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s-]/g, "");
+}
+function num(v: any) {
+  if (v == null || typeof v === "object") return 0;
+  let s = String(v).trim();
+  if (s.includes(",") && s.includes(".")) s = s.replace(/\./g, "");
+  return Number(s.replace(",", ".")) || 0;
+}
+function flat(o: any, out: Record<string, any> = {}): Record<string, any> {
+  if (o && typeof o === "object" && !Array.isArray(o)) {
+    for (const [k, v] of Object.entries(o)) {
+      if (v && typeof v === "object" && !Array.isArray(v)) flat(v, out);
+      else if (!(norm(k) in out)) out[norm(k)] = v;
+    }
+  }
+  return out;
+}
+function pick(f: Record<string, any>, keys: string[]) {
+  for (const k of keys) if (f[norm(k)] != null && f[norm(k)] !== "") return f[norm(k)];
+  return undefined;
+}
+function findItems(node: any): any[] {
+  let best: any[] = [];
+  const visit = (n: any) => {
+    if (Array.isArray(n)) {
+      const objs = n.filter((x) => x && typeof x === "object");
+      if (objs.length > best.length && objs.some((x) => pick(flat(x), KEYS.nome) !== undefined)) best = objs;
+      n.forEach(visit);
+    } else if (n && typeof n === "object") Object.values(n).forEach(visit);
+  };
+  visit(node);
+  if (!best.length && node && typeof node === "object") {
+    // single item fallback
+    const f = flat(node);
+    if (pick(f, KEYS.nome) !== undefined) best = [node];
+  }
+  return best;
+}
+
+function MigracaoImporter() {
+  const [file, setFile] = useState<File | null>(null);
+  const [rows, setRows] = useState<MigRow[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  async function parseFile(f: File) {
+    setFile(f);
+    try {
+      const text = await f.text();
+      const json = new XMLParser({ ignoreAttributes: false, parseTagValue: false }).parse(text);
+      const nfeDet = (json?.nfeProc?.NFe ?? json?.NFe)?.infNFe?.det;
+      const items = nfeDet ? (Array.isArray(nfeDet) ? nfeDet : [nfeDet]) : findItems(json);
+      const parsed: MigRow[] = items
+        .map((it: any) => {
+          const fl = flat(it);
+          const custo = num(pick(fl, KEYS.custo));
+          const venda = num(pick(fl, KEYS.venda));
+          return {
+            nome: String(pick(fl, KEYS.nome) ?? "").trim(),
+            codigo: String(pick(fl, KEYS.codigo) ?? "").trim(),
+            quantidade: num(pick(fl, KEYS.quantidade)),
+            custo: custo || venda,
+            venda: venda || custo,
+            minimo: num(pick(fl, KEYS.minimo)),
+          };
+        })
+        .filter((r: MigRow) => r.nome);
+      setRows(parsed);
+      if (!parsed.length) toast.error("Não encontramos produtos neste XML. Verifique se ele contém nome/descrição dos itens.");
+    } catch (e: any) {
+      toast.error(`Erro ao ler XML: ${e.message ?? e}`);
+    }
+  }
+
+  function clear() { setFile(null); setRows([]); }
+
+  async function migrar() {
+    if (!rows.length) return;
+    setLoading(true);
+    try {
+      const oficina_id = await getOficinaId();
+      let criados = 0, atualizados = 0;
+      for (const r of rows) {
+        let existente: any = null;
+        if (r.codigo) {
+          const { data } = await supabase.from("pecas").select("id").eq("oficina_id", oficina_id).eq("codigo_barras", r.codigo).maybeSingle();
+          existente = data;
+        }
+        if (existente) {
+          const { error } = await supabase.from("pecas").update({
+            nome: r.nome, estoque_atual: r.quantidade, custo: r.custo, preco_venda: r.venda, estoque_minimo: r.minimo,
+          }).eq("id", existente.id);
+          if (error) throw error;
+          atualizados++;
+        } else {
+          const { error } = await supabase.from("pecas").insert({
+            oficina_id, nome: r.nome, sku: generateSku(), codigo_barras: r.codigo || null,
+            custo: r.custo, preco_venda: r.venda, estoque_atual: r.quantidade, estoque_minimo: r.minimo,
+          });
+          if (error) throw error;
+          criados++;
+        }
+      }
+      toast.success(`Migração concluída · ${criados} nova(s), ${atualizados} atualizada(s).`);
+      clear();
+    } catch (e: any) {
+      toast.error(e.message ?? "Falha na migração");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <p className="text-sm text-muted-foreground">
+        Vindo de outro sistema? Exporte o cadastro de produtos/estoque em XML e envie aqui. Reconhecemos automaticamente
+        nome, código, quantidade, custo, preço de venda e estoque mínimo. Peças com o mesmo código terão o saldo substituído.
+      </p>
+      <Dropzone accept=".xml,text/xml,application/xml" onFile={parseFile} file={file} onClear={clear}
+        hint="XML de estoque exportado de qualquer sistema" />
+      {rows.length > 0 && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="text-sm text-muted-foreground">{rows.length} produto(s) encontrados</div>
+            <Button onClick={migrar} disabled={loading}>{loading ? "Migrando…" : "Migrar estoque"}</Button>
+          </div>
+          <PreviewTable
+            columns={["Código", "Nome", "Qtd", "Custo", "Venda", "Mínimo"]}
+            rows={rows.map((r) => [r.codigo || "—", r.nome, String(r.quantidade), `R$ ${r.custo.toFixed(2)}`, `R$ ${r.venda.toFixed(2)}`, String(r.minimo)])}
           />
         </div>
       )}
