@@ -433,7 +433,7 @@ function MigracaoImporter() {
     setLoading(true);
     try {
       const oficina_id = await getOficinaId();
-      let criados = 0, atualizados = 0;
+      let criados = 0, atualizados = 0, ignorados = 0;
       for (const r of rows) {
         let existente: any = null;
         if (r.codigo) {
