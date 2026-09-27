@@ -24,7 +24,7 @@ import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedOsNovaRouteImport } from './routes/_authenticated/os.nova'
 import { Route as AuthenticatedOsIdRouteImport } from './routes/_authenticated/os.$id'
-import { Route as AuthenticatedEstoqueImportarRouteImport } from './routes/_authenticated/estoque.importar'
+import { Route as AuthenticatedEstoqueImportarRouteImport } from './routes/_authenticated/estoque_.importar'
 import { Route as AuthenticatedClientesIdRouteImport } from './routes/_authenticated/clientes.$id'
 import { Route as AuthenticatedClientesIdAnexosRouteImport } from './routes/_authenticated/clientes.$id.anexos'
 
@@ -104,9 +104,9 @@ const AuthenticatedOsIdRoute = AuthenticatedOsIdRouteImport.update({
 } as any)
 const AuthenticatedEstoqueImportarRoute =
   AuthenticatedEstoqueImportarRouteImport.update({
-    id: '/importar',
-    path: '/importar',
-    getParentRoute: () => AuthenticatedEstoqueRoute,
+    id: '/estoque_/importar',
+    path: '/estoque/importar',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedClientesIdRoute = AuthenticatedClientesIdRouteImport.update({
   id: '/$id',
@@ -128,7 +128,7 @@ export interface FileRoutesByFullPath {
   '/clientes': typeof AuthenticatedClientesRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/equipe': typeof AuthenticatedEquipeRoute
-  '/estoque': typeof AuthenticatedEstoqueRouteWithChildren
+  '/estoque': typeof AuthenticatedEstoqueRoute
   '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/lembretes': typeof AuthenticatedLembretesRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
@@ -147,7 +147,7 @@ export interface FileRoutesByTo {
   '/clientes': typeof AuthenticatedClientesRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/equipe': typeof AuthenticatedEquipeRoute
-  '/estoque': typeof AuthenticatedEstoqueRouteWithChildren
+  '/estoque': typeof AuthenticatedEstoqueRoute
   '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/lembretes': typeof AuthenticatedLembretesRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
@@ -168,13 +168,13 @@ export interface FileRoutesById {
   '/_authenticated/clientes': typeof AuthenticatedClientesRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/equipe': typeof AuthenticatedEquipeRoute
-  '/_authenticated/estoque': typeof AuthenticatedEstoqueRouteWithChildren
+  '/_authenticated/estoque': typeof AuthenticatedEstoqueRoute
   '/_authenticated/financeiro': typeof AuthenticatedFinanceiroRoute
   '/_authenticated/lembretes': typeof AuthenticatedLembretesRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/r/$placa': typeof RPlacaRoute
   '/_authenticated/clientes/$id': typeof AuthenticatedClientesIdRouteWithChildren
-  '/_authenticated/estoque/importar': typeof AuthenticatedEstoqueImportarRoute
+  '/_authenticated/estoque_/importar': typeof AuthenticatedEstoqueImportarRoute
   '/_authenticated/os/$id': typeof AuthenticatedOsIdRoute
   '/_authenticated/os/nova': typeof AuthenticatedOsNovaRoute
   '/_authenticated/clientes/$id/anexos': typeof AuthenticatedClientesIdAnexosRoute
@@ -234,7 +234,7 @@ export interface FileRouteTypes {
     | '/_authenticated/relatorios'
     | '/r/$placa'
     | '/_authenticated/clientes/$id'
-    | '/_authenticated/estoque/importar'
+    | '/_authenticated/estoque_/importar'
     | '/_authenticated/os/$id'
     | '/_authenticated/os/nova'
     | '/_authenticated/clientes/$id/anexos'
@@ -355,12 +355,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOsIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/estoque/importar': {
-      id: '/_authenticated/estoque/importar'
-      path: '/importar'
+    '/_authenticated/estoque_/importar': {
+      id: '/_authenticated/estoque_/importar'
+      path: '/estoque/importar'
       fullPath: '/estoque/importar'
       preLoaderRoute: typeof AuthenticatedEstoqueImportarRouteImport
-      parentRoute: typeof AuthenticatedEstoqueRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/clientes/$id': {
       id: '/_authenticated/clientes/$id'
@@ -406,26 +406,16 @@ const AuthenticatedClientesRouteWithChildren =
     AuthenticatedClientesRouteChildren,
   )
 
-interface AuthenticatedEstoqueRouteChildren {
-  AuthenticatedEstoqueImportarRoute: typeof AuthenticatedEstoqueImportarRoute
-}
-
-const AuthenticatedEstoqueRouteChildren: AuthenticatedEstoqueRouteChildren = {
-  AuthenticatedEstoqueImportarRoute: AuthenticatedEstoqueImportarRoute,
-}
-
-const AuthenticatedEstoqueRouteWithChildren =
-  AuthenticatedEstoqueRoute._addFileChildren(AuthenticatedEstoqueRouteChildren)
-
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedClientesRoute: typeof AuthenticatedClientesRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedEquipeRoute: typeof AuthenticatedEquipeRoute
-  AuthenticatedEstoqueRoute: typeof AuthenticatedEstoqueRouteWithChildren
+  AuthenticatedEstoqueRoute: typeof AuthenticatedEstoqueRoute
   AuthenticatedFinanceiroRoute: typeof AuthenticatedFinanceiroRoute
   AuthenticatedLembretesRoute: typeof AuthenticatedLembretesRoute
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
+  AuthenticatedEstoqueImportarRoute: typeof AuthenticatedEstoqueImportarRoute
   AuthenticatedOsIdRoute: typeof AuthenticatedOsIdRoute
   AuthenticatedOsNovaRoute: typeof AuthenticatedOsNovaRoute
 }
@@ -435,10 +425,11 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedClientesRoute: AuthenticatedClientesRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedEquipeRoute: AuthenticatedEquipeRoute,
-  AuthenticatedEstoqueRoute: AuthenticatedEstoqueRouteWithChildren,
+  AuthenticatedEstoqueRoute: AuthenticatedEstoqueRoute,
   AuthenticatedFinanceiroRoute: AuthenticatedFinanceiroRoute,
   AuthenticatedLembretesRoute: AuthenticatedLembretesRoute,
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
+  AuthenticatedEstoqueImportarRoute: AuthenticatedEstoqueImportarRoute,
   AuthenticatedOsIdRoute: AuthenticatedOsIdRoute,
   AuthenticatedOsNovaRoute: AuthenticatedOsNovaRoute,
 }
