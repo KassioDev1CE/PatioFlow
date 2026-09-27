@@ -111,13 +111,13 @@ function Estoque() {
           <CardHeader><CardTitle className="flex items-center gap-2 text-status-late"><AlertTriangle className="h-5 w-5" /> Alertas de estoque</CardTitle></CardHeader>
           <CardContent className="space-y-2">
             {alertas.map((a: any) => (
-              <div key={a.id} className="flex items-center justify-between p-3 rounded border border-border/60 bg-background/40">
-                <div className="flex items-center gap-3">
+              <div key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 rounded border border-border/60 bg-background/40">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <Badge variant={a.nivel === "zerado" ? "destructive" : "secondary"}>{a.nivel === "zerado" ? "ZERADO" : "BAIXO"}</Badge>
-                  <span className="font-medium">{a.pecas?.nome}</span>
+                  <span className="font-medium truncate">{a.pecas?.nome}</span>
                   <span className="text-sm text-muted-foreground">Estoque: {a.estoque_atual}</span>
                 </div>
-                <Button size="sm" variant="ghost" onClick={() => marcarLido(a.id)}>Marcar como lido</Button>
+                <Button size="sm" variant="ghost" className="shrink-0" onClick={() => marcarLido(a.id)}>Marcar como lido</Button>
               </div>
             ))}
           </CardContent>
