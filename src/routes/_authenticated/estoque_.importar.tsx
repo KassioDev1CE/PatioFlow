@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { ArrowLeft, FileSpreadsheet, FileCode2, Upload, X } from "lucide-react";
 
-export const Route = createFileRoute("/_authenticated/estoque/importar")({
+export const Route = createFileRoute("/_authenticated/estoque_/importar")({
   head: () => ({
     meta: [
       { title: "Importar Estoque — PatioFlow" },
