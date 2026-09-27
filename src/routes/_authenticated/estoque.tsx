@@ -111,13 +111,13 @@ function Estoque() {
           <CardHeader><CardTitle className="flex items-center gap-2 text-status-late"><AlertTriangle className="h-5 w-5" /> Alertas de estoque</CardTitle></CardHeader>
           <CardContent className="space-y-2">
             {alertas.map((a: any) => (
-              <div key={a.id} className="flex items-center justify-between p-3 rounded border border-border/60 bg-background/40">
-                <div className="flex items-center gap-3">
+              <div key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 rounded border border-border/60 bg-background/40">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <Badge variant={a.nivel === "zerado" ? "destructive" : "secondary"}>{a.nivel === "zerado" ? "ZERADO" : "BAIXO"}</Badge>
-                  <span className="font-medium">{a.pecas?.nome}</span>
+                  <span className="font-medium truncate">{a.pecas?.nome}</span>
                   <span className="text-sm text-muted-foreground">Estoque: {a.estoque_atual}</span>
                 </div>
-                <Button size="sm" variant="ghost" onClick={() => marcarLido(a.id)}>Marcar como lido</Button>
+                <Button size="sm" variant="ghost" className="shrink-0" onClick={() => marcarLido(a.id)}>Marcar como lido</Button>
               </div>
             ))}
           </CardContent>
@@ -151,16 +151,18 @@ function Estoque() {
       )}
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-2 flex-wrap">
+        <CardHeader className="space-y-3">
           <CardTitle className="flex items-center gap-2"><Package className="h-4 w-4" /> Peças cadastradas ({pecasFiltradas.length}{busca ? ` / ${pecas.length}` : ""})</CardTitle>
-          <div className="relative w-full sm:w-72">
-            <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar por nome, SKU ou código de barras..."
-              className="pl-8"
-            />
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar por nome, SKU ou código..."
+                className="pl-8"
+              />
+            </div>
             <BarcodeScannerButton onDetected={(c) => setBusca(c)} label="" />
           </div>
         </CardHeader>
@@ -173,21 +175,23 @@ function Estoque() {
                 const baixo = p.estoque_atual <= p.estoque_minimo;
                 const zero = p.estoque_atual <= 0;
                 return (
-                  <div key={p.id} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-4 p-3 rounded border border-border/60">
-                    <div>
-                      <div className="font-medium">{p.nome} {p.sku && <span className="text-xs text-muted-foreground">· {p.sku}</span>}{p.codigo_barras && <span className="text-xs text-muted-foreground ml-1">· ⌗ {p.codigo_barras}</span>}</div>
-                      <div className="text-xs text-muted-foreground">Custo R$ {Number(p.custo).toFixed(2)} · Preço R$ {Number(p.preco_venda).toFixed(2)}</div>
+                  <div key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-3 rounded border border-border/60">
+                    <div className="min-w-0">
+                      <div className="font-medium truncate">{p.nome} {p.sku && <span className="text-xs text-muted-foreground">· {p.sku}</span>}{p.codigo_barras && <span className="text-xs text-muted-foreground ml-1">· ⌗ {p.codigo_barras}</span>}</div>
+                      <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
+                        <span>Custo R$ {Number(p.custo).toFixed(2)} · Preço R$ {Number(p.preco_venda).toFixed(2)}</span>
+                        <Badge variant={zero ? "destructive" : baixo ? "secondary" : "outline"}>
+                          {p.estoque_atual} un {baixo && !zero ? "· baixo" : zero ? "· zerado" : ""}
+                        </Badge>
+                        <span>mín {p.estoque_minimo}</span>
+                      </div>
                     </div>
-                    <Badge variant={zero ? "destructive" : baixo ? "secondary" : "outline"}>
-                      {p.estoque_atual} un {baixo && !zero ? "· baixo" : zero ? "· zerado" : ""}
-                    </Badge>
-                    <div className="text-xs text-muted-foreground">mín {p.estoque_minimo}</div>
-                    <div className="flex gap-1">
-                      {!readOnly && <>
-                        <Button size="sm" variant="outline" onClick={() => ajustar(p.id, -1)}>-</Button>
-                        <Button size="sm" variant="outline" onClick={() => ajustar(p.id, +1)}>+</Button>
-                      </>}
-                    </div>
+                    {!readOnly && (
+                      <div className="flex gap-1 shrink-0">
+                        <Button size="sm" variant="outline" className="h-9 w-9 p-0" onClick={() => ajustar(p.id, -1)}>-</Button>
+                        <Button size="sm" variant="outline" className="h-9 w-9 p-0" onClick={() => ajustar(p.id, +1)}>+</Button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
