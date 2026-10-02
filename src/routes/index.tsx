@@ -31,8 +31,8 @@ function Landing() {
 
       {/* HEADER */}
       <header className="border-b border-border/40 backdrop-blur-md sticky top-0 z-40 bg-background/60">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-4 gap-2">
-          <div className="flex items-center gap-2">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-3 gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg text-primary-foreground shadow-lg" style={{ background: "var(--gradient-primary)", boxShadow: "var(--shadow-elegant)" }}>
               <Wrench className="h-5 w-5" />
             </div>
@@ -40,13 +40,25 @@ function Landing() {
               PatioFlow
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            <Link to="/agendar"><Button variant="default" size="sm" className="gap-1.5 text-xs sm:text-sm" style={{ background: "var(--gradient-primary)" }}>
-              <CalendarCheck className="h-3.5 w-3.5" /> Agendar Serviço
-            </Button></Link>
-            <Link to="/acompanhar"><Button variant="ghost" size="sm">Acompanhar</Button></Link>
-            <Link to="/auth"><Button variant="outline" size="sm">Entrar</Button></Link>
-          </div>
+          <nav className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+            <Link to="/agendar">
+              <Button variant="default" size="sm" className="gap-1.5 text-xs sm:text-sm h-9" style={{ background: "var(--gradient-primary)" }}>
+                <CalendarCheck className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Agendar Serviço</span>
+                <span className="sm:hidden">Agendar</span>
+              </Button>
+            </Link>
+            <Link to="/acompanhar">
+              <Button variant="outline" size="sm" className="text-xs sm:text-sm h-9 border-primary/40 text-primary hover:bg-primary/10">
+                Acompanhar
+              </Button>
+            </Link>
+            <Link to="/auth">
+              <Button variant="ghost" size="sm" className="text-xs sm:text-sm h-9">
+                Entrar
+              </Button>
+            </Link>
+          </nav>
         </div>
       </header>
 
