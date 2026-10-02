@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { Wrench, LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell, Package, Menu, UserCog, Shield } from "lucide-react";
+import { Wrench, LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell, Package, Menu, UserCog, Shield, CalendarCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -112,6 +112,7 @@ function AuthedLayout() {
               <>
                 <div className="px-3 pt-4 pb-1 text-[10px] uppercase tracking-widest text-muted-foreground/70">Gestão</div>
                 <NavItem to="/financeiro" icon={Wallet} label="Financeiro" />
+                <NavItem to="/agendamentos" icon={CalendarCheck} label="Agendamentos" />
                 <NavItem to="/lembretes" icon={Bell} label="Lembretes" />
                 <NavItem to="/relatorios" icon={BarChart3} label="Relatórios" />
               </>
