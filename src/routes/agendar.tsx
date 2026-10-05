@@ -17,7 +17,7 @@ export const Route = createFileRoute("/agendar")({
       { name: "description", content: "Agende um horário para o serviço do seu veículo." },
     ],
   }),
-  validateSearch: (s: Record<string, unknown>) => ({ oficina: typeof s.oficina === "string" ? s.oficina : undefined }),
+  validateSearch: (s: Record<string, unknown>): { oficina?: string } => ({ oficina: typeof s.oficina === "string" ? s.oficina : undefined }),
   component: AgendarPage,
 });
 

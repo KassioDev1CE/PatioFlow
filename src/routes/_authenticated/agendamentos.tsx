@@ -68,12 +68,12 @@ function AgendamentosPage() {
       minute: "2-digit",
     });
 
-    const statusVariant = {
+    const statusVariant = ({
       pendente: "secondary",
       confirmado: "default",
       rejeitado: "destructive",
       cancelado: "outline",
-    }[a.status] as any;
+    } as Record<string, any>)[a.status];
 
     return (
       <div className="border border-border rounded-lg p-4 space-y-3">
