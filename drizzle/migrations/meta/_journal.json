@@ -8,6 +8,13 @@
       "when": 1791230667954,
       "tag": "0000_agendamento_por_oficina",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791230878881,
+      "tag": "0001_agenda_personalizada_oficina",
+      "breakpoints": true
     }
   ]
 }

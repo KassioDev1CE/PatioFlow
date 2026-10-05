@@ -460,25 +460,55 @@ export type Database = {
       }
       oficinas: {
         Row: {
+          agenda_abertura: string
+          agenda_ativa: boolean
+          agenda_auto_confirmar: boolean
+          agenda_capacidade: number
+          agenda_descricao: string | null
+          agenda_fechamento: string
+          agenda_sabado: boolean
           ativa: boolean
+          cidade: string | null
           created_at: string
           criada_por: string
           id: string
           nome: string
+          slug: string | null
+          whatsapp: string | null
         }
         Insert: {
+          agenda_abertura?: string
+          agenda_ativa?: boolean
+          agenda_auto_confirmar?: boolean
+          agenda_capacidade?: number
+          agenda_descricao?: string | null
+          agenda_fechamento?: string
+          agenda_sabado?: boolean
           ativa?: boolean
+          cidade?: string | null
           created_at?: string
           criada_por: string
           id?: string
           nome?: string
+          slug?: string | null
+          whatsapp?: string | null
         }
         Update: {
+          agenda_abertura?: string
+          agenda_ativa?: boolean
+          agenda_auto_confirmar?: boolean
+          agenda_capacidade?: number
+          agenda_descricao?: string | null
+          agenda_fechamento?: string
+          agenda_sabado?: boolean
           ativa?: boolean
+          cidade?: string | null
           created_at?: string
           criada_por?: string
           id?: string
           nome?: string
+          slug?: string | null
+          whatsapp?: string | null
         }
         Relationships: []
       }
@@ -966,7 +996,8 @@ export type Database = {
       admin_revogar_convite: { Args: { _id: string }; Returns: undefined }
       criar_agendamento: {
         Args: {
-          _data: string
+          _dia: string
+          _hora: string
           _modelo: string
           _nome: string
           _oficina_id: string
@@ -974,7 +1005,10 @@ export type Database = {
           _servico: string
           _whatsapp: string
         }
-        Returns: string
+        Returns: {
+          id: string
+          status: string
+        }[]
       }
       current_oficina_id: { Args: never; Returns: string }
       dashboard_metrics: {
@@ -995,6 +1029,35 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      horarios_disponiveis: {
+        Args: { _dia: string; _oficina_id: string }
+        Returns: {
+          hora: string
+        }[]
+      }
+      listar_oficinas_publicas: {
+        Args: { _busca: string }
+        Returns: {
+          cidade: string
+          nome: string
+          slug: string
+        }[]
+      }
+      oficina_por_slug: {
+        Args: { _slug: string }
+        Returns: {
+          abertura: string
+          auto_confirmar: boolean
+          cidade: string
+          descricao: string
+          fechamento: string
+          id: string
+          nome: string
+          sabado: boolean
+          slug: string
+          whatsapp: string
+        }[]
       }
       oficina_publica: {
         Args: { _id: string }
