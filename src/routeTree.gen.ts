@@ -10,8 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AcompanharRouteImport } from './routes/acompanhar'
 import { Route as AgendarRouteImport } from './routes/agendar'
+import { Route as AcompanharRouteImport } from './routes/acompanhar'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as RPlacaRouteImport } from './routes/r.$placa'
@@ -22,27 +22,27 @@ import { Route as AuthenticatedEstoqueRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedEquipeRouteImport } from './routes/_authenticated/equipe'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticated/clientes'
+import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedOsNovaRouteImport } from './routes/_authenticated/os.nova'
 import { Route as AuthenticatedOsIdRouteImport } from './routes/_authenticated/os.$id'
 import { Route as AuthenticatedEstoqueImportarRouteImport } from './routes/_authenticated/estoque_.importar'
 import { Route as AuthenticatedClientesIdRouteImport } from './routes/_authenticated/clientes.$id'
 import { Route as AuthenticatedClientesIdAnexosRouteImport } from './routes/_authenticated/clientes.$id.anexos'
-import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AcompanharRoute = AcompanharRouteImport.update({
-  id: '/acompanhar',
-  path: '/acompanhar',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AgendarRoute = AgendarRouteImport.update({
   id: '/agendar',
   path: '/agendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcompanharRoute = AcompanharRouteImport.update({
+  id: '/acompanhar',
+  path: '/acompanhar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -94,6 +94,12 @@ const AuthenticatedClientesRoute = AuthenticatedClientesRouteImport.update({
   path: '/clientes',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAgendamentosRoute =
+  AuthenticatedAgendamentosRouteImport.update({
+    id: '/agendamentos',
+    path: '/agendamentos',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -126,11 +132,6 @@ const AuthenticatedClientesIdAnexosRoute =
     path: '/anexos',
     getParentRoute: () => AuthenticatedClientesIdRoute,
   } as any)
-const AuthenticatedAgendamentosRoute = AuthenticatedAgendamentosRouteImport.update({
-  id: '/agendamentos',
-  path: '/agendamentos',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -138,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/agendar': typeof AgendarRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/clientes': typeof AuthenticatedClientesRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/equipe': typeof AuthenticatedEquipeRoute
@@ -146,7 +148,6 @@ export interface FileRoutesByFullPath {
   '/lembretes': typeof AuthenticatedLembretesRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/r/$placa': typeof RPlacaRoute
-  '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/clientes/$id': typeof AuthenticatedClientesIdRouteWithChildren
   '/estoque/importar': typeof AuthenticatedEstoqueImportarRoute
   '/os/$id': typeof AuthenticatedOsIdRoute
@@ -159,6 +160,7 @@ export interface FileRoutesByTo {
   '/agendar': typeof AgendarRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/clientes': typeof AuthenticatedClientesRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/equipe': typeof AuthenticatedEquipeRoute
@@ -167,7 +169,6 @@ export interface FileRoutesByTo {
   '/lembretes': typeof AuthenticatedLembretesRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/r/$placa': typeof RPlacaRoute
-  '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/clientes/$id': typeof AuthenticatedClientesIdRouteWithChildren
   '/estoque/importar': typeof AuthenticatedEstoqueImportarRoute
   '/os/$id': typeof AuthenticatedOsIdRoute
@@ -182,6 +183,7 @@ export interface FileRoutesById {
   '/agendar': typeof AgendarRoute
   '/auth': typeof AuthRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/_authenticated/clientes': typeof AuthenticatedClientesRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/equipe': typeof AuthenticatedEquipeRoute
@@ -190,7 +192,6 @@ export interface FileRoutesById {
   '/_authenticated/lembretes': typeof AuthenticatedLembretesRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/r/$placa': typeof RPlacaRoute
-  '/_authenticated/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/_authenticated/clientes/$id': typeof AuthenticatedClientesIdRouteWithChildren
   '/_authenticated/estoque_/importar': typeof AuthenticatedEstoqueImportarRoute
   '/_authenticated/os/$id': typeof AuthenticatedOsIdRoute
@@ -205,6 +206,7 @@ export interface FileRouteTypes {
     | '/agendar'
     | '/auth'
     | '/admin'
+    | '/agendamentos'
     | '/clientes'
     | '/dashboard'
     | '/equipe'
@@ -213,7 +215,6 @@ export interface FileRouteTypes {
     | '/lembretes'
     | '/relatorios'
     | '/r/$placa'
-    | '/agendamentos'
     | '/clientes/$id'
     | '/estoque/importar'
     | '/os/$id'
@@ -226,6 +227,7 @@ export interface FileRouteTypes {
     | '/agendar'
     | '/auth'
     | '/admin'
+    | '/agendamentos'
     | '/clientes'
     | '/dashboard'
     | '/equipe'
@@ -234,7 +236,6 @@ export interface FileRouteTypes {
     | '/lembretes'
     | '/relatorios'
     | '/r/$placa'
-    | '/agendamentos'
     | '/clientes/$id'
     | '/estoque/importar'
     | '/os/$id'
@@ -248,6 +249,7 @@ export interface FileRouteTypes {
     | '/agendar'
     | '/auth'
     | '/_authenticated/admin'
+    | '/_authenticated/agendamentos'
     | '/_authenticated/clientes'
     | '/_authenticated/dashboard'
     | '/_authenticated/equipe'
@@ -256,7 +258,6 @@ export interface FileRouteTypes {
     | '/_authenticated/lembretes'
     | '/_authenticated/relatorios'
     | '/r/$placa'
-    | '/_authenticated/agendamentos'
     | '/_authenticated/clientes/$id'
     | '/_authenticated/estoque_/importar'
     | '/_authenticated/os/$id'
@@ -282,18 +283,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/acompanhar': {
-      id: '/acompanhar'
-      path: '/acompanhar'
-      fullPath: '/acompanhar'
-      preLoaderRoute: typeof AcompanharRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/agendar': {
       id: '/agendar'
       path: '/agendar'
       fullPath: '/agendar'
       preLoaderRoute: typeof AgendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/acompanhar': {
+      id: '/acompanhar'
+      path: '/acompanhar'
+      fullPath: '/acompanhar'
+      preLoaderRoute: typeof AcompanharRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -366,6 +367,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClientesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/agendamentos': {
+      id: '/_authenticated/agendamentos'
+      path: '/agendamentos'
+      fullPath: '/agendamentos'
+      preLoaderRoute: typeof AuthenticatedAgendamentosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
       path: '/admin'
@@ -408,13 +416,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedClientesIdAnexosRouteImport
       parentRoute: typeof AuthenticatedClientesIdRoute
     }
-    '/_authenticated/agendamentos': {
-      id: '/_authenticated/agendamentos'
-      path: '/agendamentos'
-      fullPath: '/agendamentos'
-      preLoaderRoute: typeof AuthenticatedAgendamentosRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
   }
 }
 
@@ -447,6 +448,7 @@ const AuthenticatedClientesRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedAgendamentosRoute: typeof AuthenticatedAgendamentosRoute
   AuthenticatedClientesRoute: typeof AuthenticatedClientesRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedEquipeRoute: typeof AuthenticatedEquipeRoute
@@ -457,11 +459,11 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEstoqueImportarRoute: typeof AuthenticatedEstoqueImportarRoute
   AuthenticatedOsIdRoute: typeof AuthenticatedOsIdRoute
   AuthenticatedOsNovaRoute: typeof AuthenticatedOsNovaRoute
-  AuthenticatedAgendamentosRoute: typeof AuthenticatedAgendamentosRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedAgendamentosRoute: AuthenticatedAgendamentosRoute,
   AuthenticatedClientesRoute: AuthenticatedClientesRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedEquipeRoute: AuthenticatedEquipeRoute,
@@ -472,7 +474,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEstoqueImportarRoute: AuthenticatedEstoqueImportarRoute,
   AuthenticatedOsIdRoute: AuthenticatedOsIdRoute,
   AuthenticatedOsNovaRoute: AuthenticatedOsNovaRoute,
-  AuthenticatedAgendamentosRoute: AuthenticatedAgendamentosRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

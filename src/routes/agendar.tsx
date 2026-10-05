@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ export const Route = createFileRoute("/agendar")({
       { name: "description", content: "Agende um horário para o serviço do seu veículo." },
     ],
   }),
+  validateSearch: (s: Record<string, unknown>): { oficina?: string } => ({ oficina: typeof s.oficina === "string" ? s.oficina : undefined }),
   component: AgendarPage,
 });
 
@@ -30,6 +31,13 @@ function AgendarPage() {
   const [servico, setServico] = useState("");
   const [data, setData] = useState<Date | undefined>(undefined);
   const [hora, setHora] = useState("09:00");
+  const { oficina: oficinaId } = Route.useSearch();
+  const [oficina, setOficina] = useState<{ id: string; nome: string } | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (!oficinaId || !/^[0-9a-f-]{36}$/i.test(oficinaId)) { setOficina(null); return; }
+    supabase.rpc("oficina_publica", { _id: oficinaId }).then(({ data }) => setOficina((data as any)?.[0] ?? null));
+  }, [oficinaId]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -41,25 +49,15 @@ function AgendarPage() {
       const [h, m] = hora.split(":").map(Number);
       dataAgendamento.setHours(h, m, 0, 0);
 
-      // Buscar oficina por defeito (primeira ativa) - em produção seria por localização
-      const { data: oficinas } = await supabase
-        .from("oficinas")
-        .select("id")
-        .eq("ativa", true)
-        .limit(1);
-
-      if (!oficinas?.length) {
-        throw new Error("Nenhuma oficina disponível");
-      }
-
-      const { error } = await supabase.from("agendamentos").insert({
-        oficina_id: oficinas[0].id,
-        cliente_nome: nome,
-        cliente_whatsapp: whatsapp.replace(/\D/g, ""),
-        veiculo_placa: placa.toUpperCase(),
-        veiculo_modelo: modelo,
-        servico_descricao: servico,
-        data_agendamento: dataAgendamento.toISOString(),
+      if (!oficina) throw new Error("Oficina não identificada");
+      const { error } = await supabase.rpc("criar_agendamento", {
+        _oficina_id: oficina.id,
+        _nome: nome,
+        _whatsapp: whatsapp,
+        _placa: placa,
+        _modelo: modelo,
+        _servico: servico,
+        _data: dataAgendamento.toISOString(),
       });
 
       if (error) throw error;
@@ -76,8 +74,8 @@ function AgendarPage() {
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <Card className="w-full max-w-md text-center">
           <CardContent className="pt-8 pb-8">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
-              <CheckCircle className="h-8 w-8 text-green-600" />
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+              <CheckCircle className="h-8 w-8 text-primary" />
             </div>
             <h1 className="text-2xl font-bold mb-2" style={{ fontFamily: "Sora, sans-serif" }}>
               Solicitação Enviada!
@@ -94,6 +92,24 @@ function AgendarPage() {
     );
   }
 
+  if (oficina === undefined) {
+    return <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">Carregando...</div>;
+  }
+
+  if (oficina === null) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="w-full max-w-md text-center">
+          <CardContent className="pt-8 pb-8 space-y-3">
+            <h1 className="text-2xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>Link de agendamento inválido</h1>
+            <p className="text-muted-foreground">Peça à sua oficina o link de agendamento dela para reservar um horário.</p>
+            <Button asChild variant="outline"><a href="/">Voltar ao início</a></Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border/60 bg-background/80 backdrop-blur sticky top-0 z-10">
@@ -104,7 +120,7 @@ function AgendarPage() {
           >
             <Wrench className="h-4.5 w-4.5" />
           </div>
-          <span className="font-bold text-lg" style={{ fontFamily: "Sora, sans-serif" }}>PatioFlow</span>
+          <span className="font-bold text-lg" style={{ fontFamily: "Sora, sans-serif" }}>{oficina.nome}</span>
         </div>
       </header>
 
