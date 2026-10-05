@@ -14,6 +14,62 @@ export type Database = {
   }
   public: {
     Tables: {
+      agendamentos: {
+        Row: {
+          cliente_nome: string
+          cliente_whatsapp: string
+          created_at: string
+          data_agendamento: string
+          id: string
+          observacao: string | null
+          oficina_id: string
+          respondido_em: string | null
+          resposta_por: string | null
+          servico_descricao: string
+          status: string
+          veiculo_modelo: string | null
+          veiculo_placa: string
+        }
+        Insert: {
+          cliente_nome: string
+          cliente_whatsapp: string
+          created_at?: string
+          data_agendamento: string
+          id?: string
+          observacao?: string | null
+          oficina_id: string
+          respondido_em?: string | null
+          resposta_por?: string | null
+          servico_descricao: string
+          status?: string
+          veiculo_modelo?: string | null
+          veiculo_placa: string
+        }
+        Update: {
+          cliente_nome?: string
+          cliente_whatsapp?: string
+          created_at?: string
+          data_agendamento?: string
+          id?: string
+          observacao?: string | null
+          oficina_id?: string
+          respondido_em?: string | null
+          resposta_por?: string | null
+          servico_descricao?: string
+          status?: string
+          veiculo_modelo?: string | null
+          veiculo_placa?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agendamentos_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       alertas_estoque: {
         Row: {
           created_at: string
