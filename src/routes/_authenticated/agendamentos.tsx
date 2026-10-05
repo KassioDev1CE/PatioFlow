@@ -6,7 +6,7 @@ import { getOficinaId } from "@/lib/patio";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CalendarCheck, Clock, Check, X, MessageCircle } from "lucide-react";
+import { CalendarCheck, Clock, Check, X, MessageCircle, Link2 } from "lucide-react";
 import { toast } from "sonner";
 import { waLink } from "@/lib/messaging";
 
@@ -35,6 +35,13 @@ function AgendamentosPage() {
     },
     refetchInterval: 30000,
   });
+
+  async function copiarLink() {
+    const id = await getOficinaId();
+    const url = `${window.location.origin}/agendar?oficina=${id}`;
+    await navigator.clipboard.writeText(url).catch(() => {});
+    toast.success("Link de agendamento copiado!", { description: url });
+  }
 
   const pendentes = agendamentos.filter((a: any) => a.status === "pendente");
   const confirmados = agendamentos.filter((a: any) => a.status === "confirmado");
@@ -124,6 +131,9 @@ function AgendamentosPage() {
       <div>
         <h1 className="text-3xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>Agendamentos</h1>
         <p className="text-muted-foreground text-sm mt-1">Gerencie solicitações de horário dos clientes.</p>
+        <Button size="sm" variant="outline" className="mt-3" onClick={copiarLink}>
+          <Link2 className="h-4 w-4 mr-1" /> Copiar link de agendamento da oficina
+        </Button>
       </div>
 
       {isLoading ? (
