@@ -964,6 +964,18 @@ export type Database = {
         Returns: undefined
       }
       admin_revogar_convite: { Args: { _id: string }; Returns: undefined }
+      criar_agendamento: {
+        Args: {
+          _data: string
+          _modelo: string
+          _nome: string
+          _oficina_id: string
+          _placa: string
+          _servico: string
+          _whatsapp: string
+        }
+        Returns: string
+      }
       current_oficina_id: { Args: never; Returns: string }
       dashboard_metrics: {
         Args: never
@@ -983,6 +995,13 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      oficina_publica: {
+        Args: { _id: string }
+        Returns: {
+          id: string
+          nome: string
+        }[]
       }
       registrar_visualizacao_rastreio: {
         Args: { _placa: string; _user_agent: string }
