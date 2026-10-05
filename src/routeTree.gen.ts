@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AgendarRouteImport } from './routes/agendar'
 import { Route as AcompanharRouteImport } from './routes/acompanhar'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
@@ -33,11 +32,6 @@ import { Route as AuthenticatedClientesIdAnexosRouteImport } from './routes/_aut
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AgendarRoute = AgendarRouteImport.update({
-  id: '/agendar',
-  path: '/agendar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AcompanharRoute = AcompanharRouteImport.update({
@@ -136,7 +130,6 @@ const AuthenticatedClientesIdAnexosRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/acompanhar': typeof AcompanharRoute
-  '/agendar': typeof AgendarRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
@@ -157,7 +150,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/acompanhar': typeof AcompanharRoute
-  '/agendar': typeof AgendarRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
@@ -180,7 +172,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/acompanhar': typeof AcompanharRoute
-  '/agendar': typeof AgendarRoute
   '/auth': typeof AuthRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/agendamentos': typeof AuthenticatedAgendamentosRoute
@@ -203,7 +194,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/acompanhar'
-    | '/agendar'
     | '/auth'
     | '/admin'
     | '/agendamentos'
@@ -224,7 +214,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/acompanhar'
-    | '/agendar'
     | '/auth'
     | '/admin'
     | '/agendamentos'
@@ -246,7 +235,6 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/acompanhar'
-    | '/agendar'
     | '/auth'
     | '/_authenticated/admin'
     | '/_authenticated/agendamentos'
@@ -269,7 +257,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AcompanharRoute: typeof AcompanharRoute
-  AgendarRoute: typeof AgendarRoute
   AuthRoute: typeof AuthRoute
   RPlacaRoute: typeof RPlacaRoute
 }
@@ -281,13 +268,6 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/agendar': {
-      id: '/agendar'
-      path: '/agendar'
-      fullPath: '/agendar'
-      preLoaderRoute: typeof AgendarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/acompanhar': {
@@ -483,7 +463,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AcompanharRoute: AcompanharRoute,
-  AgendarRoute: AgendarRoute,
   AuthRoute: AuthRoute,
   RPlacaRoute: RPlacaRoute,
 }
