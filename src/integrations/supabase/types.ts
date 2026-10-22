@@ -684,6 +684,56 @@ export type Database = {
           },
         ]
       }
+      platform_charges: {
+        Row: {
+          confirmado_por: string | null
+          created_at: string
+          criado_por: string
+          descricao: string
+          id: string
+          observacao: string | null
+          oficina_id: string
+          pago_em: string | null
+          status: string
+          valor: number
+          vencimento: string
+        }
+        Insert: {
+          confirmado_por?: string | null
+          created_at?: string
+          criado_por?: string
+          descricao: string
+          id?: string
+          observacao?: string | null
+          oficina_id: string
+          pago_em?: string | null
+          status?: string
+          valor: number
+          vencimento: string
+        }
+        Update: {
+          confirmado_por?: string | null
+          created_at?: string
+          criado_por?: string
+          descricao?: string
+          id?: string
+          observacao?: string | null
+          oficina_id?: string
+          pago_em?: string | null
+          status?: string
+          valor?: number
+          vencimento?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_charges_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -993,6 +1043,10 @@ export type Database = {
         Args: { _oficina_id: string; _user_id: string }
         Returns: undefined
       }
+      admin_resolver_cobranca: {
+        Args: { _acao: string; _id: string }
+        Returns: undefined
+      }
       admin_revogar_convite: { Args: { _id: string }; Returns: undefined }
       criar_agendamento: {
         Args: {
@@ -1065,6 +1119,12 @@ export type Database = {
           id: string
           nome: string
         }[]
+      }
+      platform_access_allowed: { Args: { _oficina: string }; Returns: boolean }
+      platform_billing_status: { Args: never; Returns: Json }
+      platform_overdue_days: {
+        Args: { _due: string; _today: string }
+        Returns: number
       }
       registrar_visualizacao_rastreio: {
         Args: { _placa: string; _user_agent: string }
