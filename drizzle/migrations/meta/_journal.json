@@ -15,6 +15,13 @@
       "when": 1791230878881,
       "tag": "0001_agenda_personalizada_oficina",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792674402397,
+      "tag": "0002_platform_billing_and_access",
+      "breakpoints": true
     }
   ]
 }
