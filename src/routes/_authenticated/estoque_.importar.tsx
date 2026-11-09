@@ -14,6 +14,10 @@ import { ArrowLeft, FileSpreadsheet, FileCode2, Upload, X } from "lucide-react";
 export const Route = createFileRoute("/_authenticated/estoque_/importar")({
   head: () => ({
     meta: [
+      { property: "og:title", content: "Importar Estoque — PatioFlow" },
+      { property: "og:description", content: "Importe peças em massa via CSV ou XML de NFe." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Importar Estoque — PatioFlow" },
       { name: "description", content: "Importe peças em massa via CSV ou XML de NFe." },
     ],

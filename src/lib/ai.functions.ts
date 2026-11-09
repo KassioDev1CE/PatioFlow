@@ -13,7 +13,12 @@ type Sugestao = { nome_item: string; valor: number; justificativa: string };
 export const analisarVistoria = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => Input.parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const { data: billing, error: billingError } = await context.supabase.rpc('platform_billing_status');
+    if (billingError) throw new Error('Não foi possível verificar o acesso.');
+    if (billing && typeof billing === 'object' && !Array.isArray(billing) && billing.suspenso === true) {
+      throw new Error('Acesso suspenso por pagamento em atraso.');
+    }
     const key = process.env.LOVABLE_API_KEY;
     if (!key) throw new Error("LOVABLE_API_KEY ausente");
 

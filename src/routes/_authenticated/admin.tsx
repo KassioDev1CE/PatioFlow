@@ -26,12 +26,17 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSession, saudacao } from "@/lib/session";
 import { toast } from "sonner";
+import { PlatformFinance } from '@/components/PlatformFinance';
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
       { title: "Super Admin — PatioFlow" },
       { name: "description", content: "Painel completo de gerenciamento do sistema PatioFlow." },
+      { property: 'og:title', content: 'Super Admin — PatioFlow' },
+      { property: 'og:description', content: 'Gerenciamento das oficinas e cobranças de acesso à plataforma PatioFlow.' },
+      { property: 'og:type', content: 'website' },
+      { name: 'twitter:card', content: 'summary_large_image' },
     ],
   }),
   component: Admin,
@@ -103,6 +108,7 @@ function AdminPanel({ me }: { me: any }) {
           <TabsTrigger value="oficinas"><Building2 className="h-4 w-4 mr-1" /> Oficinas</TabsTrigger>
           <TabsTrigger value="usuarios"><Users className="h-4 w-4 mr-1" /> Usuários</TabsTrigger>
           <TabsTrigger value="convites"><Ticket className="h-4 w-4 mr-1" /> Convites</TabsTrigger>
+          <TabsTrigger value="financeiro"><DollarSign className="h-4 w-4 mr-1" /> Financeiro da plataforma</TabsTrigger>
           <TabsTrigger value="os"><ClipboardList className="h-4 w-4 mr-1" /> OS Recentes</TabsTrigger>
           <TabsTrigger value="visualizacoes"><Eye className="h-4 w-4 mr-1" /> Visualizações</TabsTrigger>
           <TabsTrigger value="auditoria"><History className="h-4 w-4 mr-1" /> Auditoria</TabsTrigger>
@@ -111,6 +117,7 @@ function AdminPanel({ me }: { me: any }) {
         <TabsContent value="oficinas"><OficinasTab /></TabsContent>
         <TabsContent value="usuarios"><UsuariosTab meId={me.userId} /></TabsContent>
         <TabsContent value="convites"><ConvitesTab /></TabsContent>
+        <TabsContent value="financeiro"><PlatformFinance /></TabsContent>
         <TabsContent value="os"><OsRecentesTab /></TabsContent>
         <TabsContent value="visualizacoes"><VisualizacoesTab /></TabsContent>
         <TabsContent value="auditoria"><AuditoriaTab /></TabsContent>

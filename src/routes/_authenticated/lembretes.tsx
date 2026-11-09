@@ -12,6 +12,10 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/lembretes")({
   head: () => ({
     meta: [
+      { property: "og:title", content: "Lembretes — PatioFlow" },
+      { property: "og:description", content: "Pós-venda preditivo: revisões e retornos agendados." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Lembretes — PatioFlow" },
       { name: "description", content: "Pós-venda preditivo: revisões e retornos agendados." },
     ],

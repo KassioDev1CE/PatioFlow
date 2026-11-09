@@ -12,7 +12,12 @@ import { toast } from "sonner";
 import { RequireRole } from "@/components/RequireRole";
 
 export const Route = createFileRoute("/_authenticated/os/nova")({
-  head: () => ({ meta: [{ title: "Nova OS — PatioFlow" }] }),
+  head: () => ({ meta: [
+      { name: "description", content: "Abertura de ordem de serviço para clientes e veículos." },
+      { property: "og:title", content: "Nova OS — PatioFlow" },
+      { property: "og:description", content: "Abertura de ordem de serviço para clientes e veículos." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },{ title: "Nova OS — PatioFlow" }] }),
   component: () => (
     <RequireRole allow={["owner", "atendente"]}>
       <NovaOS />

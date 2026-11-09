@@ -17,6 +17,10 @@ import { Lock } from "lucide-react";
 export const Route = createFileRoute("/_authenticated/estoque")({
   head: () => ({
     meta: [
+      { property: "og:title", content: "Estoque — PatioFlow" },
+      { property: "og:description", content: "Controle de peças e alertas de estoque baixo." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Estoque — PatioFlow" },
       { name: "description", content: "Controle de peças e alertas de estoque baixo." },
     ],

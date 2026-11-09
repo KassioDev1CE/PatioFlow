@@ -25,7 +25,12 @@ import { exportOsPdf } from "@/lib/pdf";
 import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/os/$id")({
-  head: () => ({ meta: [{ title: "OS — PatioFlow" }] }),
+  head: () => ({ meta: [
+      { name: "description", content: "Vistoria, orçamento, execução e pagamentos da ordem de serviço." },
+      { property: "og:title", content: "OS — PatioFlow" },
+      { property: "og:description", content: "Vistoria, orçamento, execução e pagamentos da ordem de serviço." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },{ title: "OS — PatioFlow" }] }),
   component: OsDetail,
 });
 

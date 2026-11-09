@@ -15,6 +15,10 @@ import { Input } from "@/components/ui/input";
 export const Route = createFileRoute("/_authenticated/equipe")({
   head: () => ({
     meta: [
+      { property: "og:title", content: "Equipe — PatioFlow" },
+      { property: "og:description", content: "Convide mecânicos e atendentes e gerencie o time da oficina." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Equipe — PatioFlow" },
       { name: "description", content: "Convide mecânicos e atendentes e gerencie o time da oficina." },
     ],

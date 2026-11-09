@@ -13,6 +13,10 @@ import { useMemo, useState } from "react";
 export const Route = createFileRoute("/_authenticated/relatorios")({
   head: () => ({
     meta: [
+      { property: "og:title", content: "Relatórios — PatioFlow" },
+      { property: "og:description", content: "Faturamento, OS finalizadas, ticket médio e exportação CSV." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Relatórios — PatioFlow" },
       { name: "description", content: "Faturamento, OS finalizadas, ticket médio e exportação CSV." },
     ],

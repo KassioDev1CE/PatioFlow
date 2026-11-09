@@ -8,7 +8,12 @@ import { Link } from "@tanstack/react-router";
 import { RequireRole } from "@/components/RequireRole";
 
 export const Route = createFileRoute("/_authenticated/clientes")({
-  head: () => ({ meta: [{ title: "Clientes — PatioFlow" }] }),
+  head: () => ({ meta: [
+      { name: "description", content: "Clientes e controle de crédito da oficina." },
+      { property: "og:title", content: "Clientes — PatioFlow" },
+      { property: "og:description", content: "Clientes e controle de crédito da oficina." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },{ title: "Clientes — PatioFlow" }] }),
   component: () => (
     <RequireRole allow={["owner", "atendente"]}>
       <Clientes />

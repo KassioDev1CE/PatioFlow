@@ -11,7 +11,12 @@ import { getOficinaId } from "@/lib/patio";
 import { RequireRole } from "@/components/RequireRole";
 
 export const Route = createFileRoute("/_authenticated/clientes/$id/anexos")({
-  head: () => ({ meta: [{ title: "Anexos do cliente — PatioFlow" }] }),
+  head: () => ({ meta: [
+      { name: "description", content: "Documentos e evidências do cliente da oficina." },
+      { property: "og:title", content: "Anexos do cliente — PatioFlow" },
+      { property: "og:description", content: "Documentos e evidências do cliente da oficina." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },{ title: "Anexos do cliente — PatioFlow" }] }),
   component: () => (
     <RequireRole allow={["owner", "atendente"]}>
       <AnexosPage />
