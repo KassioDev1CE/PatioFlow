@@ -12,6 +12,10 @@ import { Wrench } from "lucide-react";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
+      { property: "og:title", content: "Entrar — PatioFlow" },
+      { property: "og:description", content: "Acesse o painel da sua oficina." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Entrar — PatioFlow" },
       { name: "description", content: "Acesse o painel da sua oficina." },
     ],

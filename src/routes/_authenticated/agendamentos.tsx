@@ -11,7 +11,12 @@ import { toast } from "sonner";
 import { waLink } from "@/lib/messaging";
 
 export const Route = createFileRoute("/_authenticated/agendamentos")({
-  head: () => ({ meta: [{ title: "Agendamentos — PatioFlow" }] }),
+  head: () => ({ meta: [
+      { name: "description", content: "Agendamentos e horários de atendimento da sua oficina." },
+      { property: "og:title", content: "Agendamentos — PatioFlow" },
+      { property: "og:description", content: "Agendamentos e horários de atendimento da sua oficina." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },{ title: "Agendamentos — PatioFlow" }] }),
   component: () => (
     <RequireRole allow={["owner", "atendente"]}>
       <AgendamentosPage />

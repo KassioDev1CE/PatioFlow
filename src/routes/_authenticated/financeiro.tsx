@@ -10,7 +10,12 @@ import { waLink, msgCobranca } from "@/lib/messaging";
 import { RequireRole } from "@/components/RequireRole";
 
 export const Route = createFileRoute("/_authenticated/financeiro")({
-  head: () => ({ meta: [{ title: "Financeiro — PatioFlow" }] }),
+  head: () => ({ meta: [
+      { name: "description", content: "Contas a receber e pagamentos dos clientes da oficina." },
+      { property: "og:title", content: "Financeiro — PatioFlow" },
+      { property: "og:description", content: "Contas a receber e pagamentos dos clientes da oficina." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },{ title: "Financeiro — PatioFlow" }] }),
   component: () => (
     <RequireRole allow={["owner", "atendente"]}>
       <Financeiro />

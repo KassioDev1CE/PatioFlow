@@ -8,7 +8,12 @@ import { Clock, Car, Activity, AlertTriangle, CheckCircle2 } from "lucide-react"
 import { useSession, saudacao } from "@/lib/session";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Pátio — PatioFlow" }] }),
+  head: () => ({ meta: [
+      { name: "description", content: "Ordens de serviço e andamento do pátio da oficina." },
+      { property: "og:title", content: "Pátio — PatioFlow" },
+      { property: "og:description", content: "Ordens de serviço e andamento do pátio da oficina." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },{ title: "Pátio — PatioFlow" }] }),
   component: Dashboard,
 });
 

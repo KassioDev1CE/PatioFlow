@@ -13,7 +13,12 @@ import { Paperclip, Upload, ExternalLink, Trash2, Car, FolderOpen } from "lucide
 import { getOficinaId } from "@/lib/patio";
 
 export const Route = createFileRoute("/_authenticated/clientes/$id")({
-  head: () => ({ meta: [{ title: "Cliente — PatioFlow" }] }),
+  head: () => ({ meta: [
+      { name: "description", content: "Cadastro e histórico do cliente da oficina." },
+      { property: "og:title", content: "Cliente — PatioFlow" },
+      { property: "og:description", content: "Cadastro e histórico do cliente da oficina." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },{ title: "Cliente — PatioFlow" }] }),
   component: () => (
     <RequireRole allow={["owner", "atendente"]}>
       <ClienteDetail />
