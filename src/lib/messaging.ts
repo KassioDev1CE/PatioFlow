@@ -15,6 +15,11 @@ export function waLink(phone: string | null | undefined, message: string): strin
   return p ? `https://wa.me/${p}?text=${text}` : `https://wa.me/?text=${text}`;
 }
 
+export function mailtoLink(email: string | null | undefined, subject: string, message: string): string {
+  const params = new URLSearchParams({ subject, body: message });
+  return `mailto:${email ?? ''}?${params.toString()}`;
+}
+
 export function msgOrcamento(params: { cliente: string; placa: string; total: number; link?: string }) {
   const linha = params.link ? `\nAcesse: ${params.link}` : "";
   return `Olá, ${params.cliente}! Segue o orçamento do veículo ${params.placa}: R$ ${params.total.toFixed(2)}. Podemos seguir?${linha}`;

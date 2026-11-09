@@ -1,11 +1,12 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { Wrench, LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell, Package, Menu, UserCog, Shield, CalendarCheck } from "lucide-react";
+import { Wrench, LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell, Package, Menu, UserCog, Shield, CalendarCheck, Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useState, useEffect } from "react";
 import { useSession } from "@/lib/session";
+import { myChargesOptions, resumoAssinatura } from "@/lib/platform-billing";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -38,6 +39,10 @@ function AuthedLayout() {
     },
     refetchInterval: 30000,
   });
+
+  // Badge (sino) da assinatura: faturas pendentes da própria oficina (RLS restringe ao dono).
+  const { data: minhasCobrancas = [] } = useQuery({ ...myChargesOptions, enabled: role === "owner" });
+  const faturasPendentes = resumoAssinatura(minhasCobrancas).pendentes.length;
 
   async function signOut() {
     await qc.cancelQueries();
@@ -129,6 +134,7 @@ function AuthedLayout() {
               </>
             )}
             {role === "owner" && <NavItem to="/equipe" icon={UserCog} label="Equipe" />}
+            {role === "owner" && <NavItem to="/assinatura" icon={Receipt} label="Assinatura" badge={faturasPendentes} />}
           </>
         )}
       </nav>
