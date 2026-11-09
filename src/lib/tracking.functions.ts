@@ -84,6 +84,9 @@ export const assinarOrcamento = createServerFn({ method: "POST" })
       throw new Error("OS não corresponde à placa informada");
     }
 
+    const { data: allowed, error: accessError } = await supabaseAdmin.rpc('platform_access_allowed', { _oficina: os.oficina_id });
+    if (accessError || !allowed) throw new Error('Esta oficina está com o acesso suspenso.');
+
     // Upload da assinatura (PNG) no bucket
     const base64 = data.assinaturaDataUrl.split(",")[1];
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
@@ -129,6 +132,9 @@ export const decidirItem = createServerFn({ method: "POST" })
     if (!os || (os as any).veiculos?.placa?.toUpperCase().replace(/[^A-Z0-9]/g, "") !== placa) {
       throw new Error("OS não corresponde à placa informada");
     }
+
+    const { data: allowed, error: accessError } = await supabaseAdmin.rpc('platform_access_allowed', { _oficina: os.oficina_id });
+    if (accessError || !allowed) throw new Error('Esta oficina está com o acesso suspenso.');
 
     const { data: item } = await supabaseAdmin
       .from("itens_orcamento")
