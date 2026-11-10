@@ -114,8 +114,8 @@ function AuthedLayout() {
       <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
         {isSuperAdmin ? (
           <>
-            <SidebarSectionLabel>Sistema</SidebarSectionLabel>
-            <NavItem to="/admin" icon={Shield} label="Oficinas" />
+            <SidebarSectionLabel>Plataforma</SidebarSectionLabel>
+            <NavItem to="/admin" icon={Shield} label="Painel da plataforma" />
           </>
         ) : (
           <>

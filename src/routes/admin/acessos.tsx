@@ -9,9 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
-  Shield, Building2, Users, ClipboardList, Eye, DollarSign, TrendingUp, Package,
-  AlertTriangle, Search, ShieldCheck, ShieldOff, Loader2, Lock, History, Download,
-  Plus, Pencil, Trash2, Power, PowerOff, ArrowRightLeft, UserX, Ticket, Copy, KeyRound,
+  Users, Search, ShieldCheck, ShieldOff, ArrowRightLeft, UserX, Ticket, Copy, KeyRound, Plus, Trash2,
 } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -24,384 +22,45 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useSession, saudacao } from "@/lib/session";
+import { useSession } from "@/lib/session";
 import { toast } from "sonner";
-import { PlatformFinance } from '@/components/PlatformFinance';
 
-export const Route = createFileRoute("/_authenticated/admin")({
+export const Route = createFileRoute("/admin/acessos")({
   head: () => ({
     meta: [
-      { title: "Super Admin — PatioFlow" },
-      { name: "description", content: "Painel completo de gerenciamento do sistema PatioFlow." },
-      { property: 'og:title', content: 'Super Admin — PatioFlow' },
-      { property: 'og:description', content: 'Gerenciamento das oficinas e cobranças de acesso à plataforma PatioFlow.' },
-      { property: 'og:type', content: 'website' },
-      { name: 'twitter:card', content: 'summary_large_image' },
+      { title: "Acessos — Plataforma PatioFlow" },
+      { name: "description", content: "Usuários, papéis e convites de acesso à plataforma PatioFlow." },
+      { property: "og:title", content: "Acessos — Plataforma PatioFlow" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Admin,
+  component: Acessos,
 });
 
-const ROLES = ["super_admin", "owner", "atendente", "mecanico"] as const;
-
-function Admin() {
-  const { data: me, isLoading } = useSession();
-  const isSuper = me?.role === "super_admin";
-
-  if (isLoading) {
-    return (
-      <div className="p-8 flex items-center justify-center text-muted-foreground gap-2">
-        <Loader2 className="h-4 w-4 animate-spin" /> Validando acesso...
-      </div>
-    );
-  }
-  if (!me) return null;
-  if (!isSuper) {
-    return (
-      <div className="p-4 sm:p-8 max-w-2xl mx-auto">
-        <Card className="border-destructive/40">
-          <CardContent className="p-6 flex items-start gap-3">
-            <Lock className="h-6 w-6 text-destructive shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold">Acesso restrito</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                Esta área é exclusiva para Super Administradores. Seu papel atual: <Badge variant="outline" className="ml-1">{me.role}</Badge>
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  return <AdminPanel me={me} />;
-}
-
-function AdminPanel({ me }: { me: any }) {
-  const { data: metrics } = useQuery({
-    queryKey: ["admin-metrics"],
-    queryFn: async () => {
-      const { data, error } = await (supabase.rpc as any)("admin_metricas_globais");
-      if (error) throw error;
-      return data ?? {};
-    },
-  });
+function Acessos() {
+  const { data: me } = useSession();
 
   return (
     <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-6">
       <header>
-        <p className="text-xs uppercase tracking-widest text-muted-foreground/80 mb-1">
-          {saudacao()}{me?.nome ? `, ${me.nome.split(" ")[0]}` : ""}
-        </p>
         <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2" style={{ fontFamily: "Sora, sans-serif" }}>
-          <Shield className="h-7 w-7 text-primary" /> Painel Super Admin
+          <Users className="h-7 w-7 text-primary" /> Acessos
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Visão global de todas as oficinas, usuários, ordens de serviço e visualizações do sistema.
+          Gerencie usuários, papéis e convites das oficinas da plataforma.
         </p>
       </header>
 
-      <MetricsGrid m={metrics ?? {}} />
-
-      <Tabs defaultValue="oficinas" className="w-full">
-        <TabsList className="w-full flex-wrap h-auto justify-start">
-          <TabsTrigger value="oficinas"><Building2 className="h-4 w-4 mr-1" /> Oficinas</TabsTrigger>
+      <Tabs defaultValue="usuarios" className="w-full">
+        <TabsList>
           <TabsTrigger value="usuarios"><Users className="h-4 w-4 mr-1" /> Usuários</TabsTrigger>
           <TabsTrigger value="convites"><Ticket className="h-4 w-4 mr-1" /> Convites</TabsTrigger>
-          <TabsTrigger value="financeiro"><DollarSign className="h-4 w-4 mr-1" /> Financeiro da plataforma</TabsTrigger>
-          <TabsTrigger value="os"><ClipboardList className="h-4 w-4 mr-1" /> OS Recentes</TabsTrigger>
-          <TabsTrigger value="visualizacoes"><Eye className="h-4 w-4 mr-1" /> Visualizações</TabsTrigger>
-          <TabsTrigger value="auditoria"><History className="h-4 w-4 mr-1" /> Auditoria</TabsTrigger>
         </TabsList>
-
-        <TabsContent value="oficinas"><OficinasTab /></TabsContent>
-        <TabsContent value="usuarios"><UsuariosTab meId={me.userId} /></TabsContent>
+        <TabsContent value="usuarios"><UsuariosTab meId={me?.userId ?? ""} /></TabsContent>
         <TabsContent value="convites"><ConvitesTab /></TabsContent>
-        <TabsContent value="financeiro"><PlatformFinance /></TabsContent>
-        <TabsContent value="os"><OsRecentesTab /></TabsContent>
-        <TabsContent value="visualizacoes"><VisualizacoesTab /></TabsContent>
-        <TabsContent value="auditoria"><AuditoriaTab /></TabsContent>
       </Tabs>
     </div>
-  );
-}
-
-function AuditoriaTab() {
-  const [entidade, setEntidade] = useState<string>("__all__");
-  const [q, setQ] = useState("");
-  const { data = [], isLoading } = useQuery({
-    queryKey: ["admin-audit"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("audit_log")
-        .select("*").order("created_at", { ascending: false }).limit(500);
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-
-  const rows = useMemo(() => (data as any[]).filter((r: any) => {
-    if (entidade !== "__all__" && r.entidade !== entidade) return false;
-    if (q && !JSON.stringify(r).toLowerCase().includes(q.toLowerCase())) return false;
-    return true;
-  }), [data, entidade, q]);
-
-  function exportCsv() {
-    const rowsCsv = [["Data", "Usuário", "Papel", "Entidade", "Ação", "ID"],
-      ...rows.map((r: any) => [
-        new Date(r.created_at).toLocaleString("pt-BR"),
-        r.actor_nome ?? "", r.actor_role ?? "",
-        r.entidade, r.acao, String(r.entidade_id ?? "").slice(0, 8),
-      ])];
-    const csv = rowsCsv.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
-    const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `patioflow-auditoria-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-  }
-
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2 flex-wrap">
-        <CardTitle>Auditoria ({rows.length})</CardTitle>
-        <div className="flex flex-wrap gap-2 items-center">
-          <select className="h-9 rounded-md border border-border bg-background px-2 text-sm" value={entidade} onChange={(e) => setEntidade(e.target.value)}>
-            <option value="__all__">Todas entidades</option>
-            <option value="ordens_servico">Ordens de Serviço</option>
-            <option value="itens_orcamento">Itens do Orçamento</option>
-            <option value="pecas">Peças / Estoque</option>
-          </select>
-          <div className="relative">
-            <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Buscar..." value={q} onChange={(e) => setQ(e.target.value)} className="pl-8 w-56" />
-          </div>
-          <Button size="sm" variant="outline" onClick={exportCsv}><Download className="h-3 w-3 mr-1" /> CSV</Button>
-        </div>
-      </CardHeader>
-      <CardContent>
-        {isLoading ? <p className="text-sm text-muted-foreground">Carregando...</p> : (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader><TableRow>
-                <TableHead>Data/Hora</TableHead>
-                <TableHead>Usuário</TableHead>
-                <TableHead>Entidade</TableHead>
-                <TableHead>Ação</TableHead>
-                <TableHead>Alvo</TableHead>
-              </TableRow></TableHeader>
-              <TableBody>
-                {rows.map((r: any) => (
-                  <TableRow key={r.id}>
-                    <TableCell className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString("pt-BR")}</TableCell>
-                    <TableCell>
-                      <div className="font-medium text-sm">{r.actor_nome ?? "—"}</div>
-                      <div className="text-[10px] text-muted-foreground">{r.actor_role ?? ""}</div>
-                    </TableCell>
-                    <TableCell><Badge variant="outline" className="text-[10px]">{r.entidade}</Badge></TableCell>
-                    <TableCell>
-                      <Badge className="text-[10px]" variant={r.acao === "DELETE" ? "destructive" : r.acao === "INSERT" ? "default" : "secondary"}>
-                        {r.acao}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="font-mono text-[10px] text-muted-foreground">{String(r.entidade_id ?? "").slice(0, 8)}</TableCell>
-                  </TableRow>
-                ))}
-                {rows.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-6">Sem registros.</TableCell></TableRow>}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function Metric({ icon: Icon, label, value, sub }: any) {
-  return (
-    <Card className="p-4">
-      <div className="flex items-center gap-3">
-        <div className="h-10 w-10 rounded-lg flex items-center justify-center text-primary-foreground shadow-sm"
-             style={{ background: "var(--gradient-primary, hsl(var(--primary)))" }}>
-          <Icon className="h-5 w-5" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</p>
-          <p className="text-2xl font-bold leading-tight">{value ?? "—"}</p>
-          {sub && <p className="text-[11px] text-muted-foreground">{sub}</p>}
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-function MetricsGrid({ m }: { m: any }) {
-  const brl = (n: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(n ?? 0));
-  return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-      <Metric icon={Building2} label="Oficinas" value={m.oficinas} />
-      <Metric icon={Users} label="Usuários" value={m.usuarios} />
-      <Metric icon={ClipboardList} label="OS abertas" value={m.os_abertas} sub={`${m.os_total ?? 0} no total`} />
-      <Metric icon={TrendingUp} label="OS finalizadas" value={m.os_finalizadas} />
-      <Metric icon={DollarSign} label="Faturamento pago" value={brl(m.faturamento_total)} />
-      <Metric icon={DollarSign} label="Faturamento pendente" value={brl(m.faturamento_pendente)} />
-      <Metric icon={Eye} label="Visualizações (30d)" value={m.visualizacoes_30d} sub={`${m.visualizacoes_hoje ?? 0} hoje`} />
-      <Metric icon={AlertTriangle} label="Alertas estoque" value={m.alertas_estoque_abertos} sub={`${m.pecas_estoque ?? 0} peças`} />
-    </div>
-  );
-}
-
-function OficinasTab() {
-  const qc = useQueryClient();
-  const { data: oficinas = [], isLoading } = useQuery({
-    queryKey: ["admin-oficinas"],
-    queryFn: async () => {
-      const { data, error } = await (supabase.rpc as any)("admin_listar_oficinas");
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-  const [q, setQ] = useState("");
-  const [novoNome, setNovoNome] = useState("");
-  const [editando, setEditando] = useState<any>(null);
-
-  const criar = useMutation({
-    mutationFn: async (nome: string) => {
-      const { error } = await (supabase.rpc as any)("admin_criar_oficina", { _nome: nome });
-      if (error) throw error;
-    },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-oficinas"] }); setNovoNome(""); toast.success("Oficina criada"); },
-    onError: (e: any) => toast.error(e.message ?? "Erro ao criar"),
-  });
-  const atualizar = useMutation({
-    mutationFn: async (p: { id: string; nome?: string; ativa?: boolean }) => {
-      const { error } = await (supabase.rpc as any)("admin_atualizar_oficina", {
-        _oficina_id: p.id, _nome: p.nome ?? null, _ativa: p.ativa ?? null,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-oficinas"] }); setEditando(null); toast.success("Oficina atualizada"); },
-    onError: (e: any) => toast.error(e.message ?? "Erro"),
-  });
-  const excluir = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await (supabase.rpc as any)("admin_excluir_oficina", { _oficina_id: id });
-      if (error) throw error;
-    },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["admin-oficinas"] }); toast.success("Oficina excluída"); },
-    onError: (e: any) => toast.error(e.message ?? "Erro ao excluir"),
-  });
-
-  const rows = useMemo(() => (oficinas as any[]).filter((o) => o.nome?.toLowerCase().includes(q.toLowerCase())), [oficinas, q]);
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2 flex-wrap">
-        <CardTitle>Oficinas ({oficinas.length})</CardTitle>
-        <div className="flex gap-2 items-center flex-wrap">
-          <div className="relative">
-            <Search className="h-4 w-4 absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Buscar oficina..." value={q} onChange={(e) => setQ(e.target.value)} className="pl-8 w-64" />
-          </div>
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button size="sm"><Plus className="h-4 w-4 mr-1" /> Nova oficina</Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Nova oficina</DialogTitle>
-                <DialogDescription>Crie um novo tenant. Você poderá vincular um dono depois pela aba Usuários.</DialogDescription>
-              </DialogHeader>
-              <div className="space-y-2">
-                <Label>Nome da oficina</Label>
-                <Input value={novoNome} onChange={(e) => setNovoNome(e.target.value)} placeholder="Ex.: Auto Center Central" />
-              </div>
-              <DialogFooter>
-                <Button disabled={!novoNome.trim() || criar.isPending} onClick={() => criar.mutate(novoNome.trim())}>
-                  {criar.isPending ? "Criando..." : "Criar"}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </div>
-      </CardHeader>
-      <CardContent>
-        {isLoading ? <p className="text-sm text-muted-foreground">Carregando...</p> : (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Oficina</TableHead>
-                  <TableHead>Criada em</TableHead>
-                  <TableHead className="text-right">Membros</TableHead>
-                  <TableHead className="text-right">OS</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((o: any) => (
-                  <TableRow key={o.id}>
-                    <TableCell className="font-medium">
-                      {o.nome}
-                      {o.ativa === false && <Badge variant="destructive" className="ml-2 text-[10px]">inativa</Badge>}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{new Date(o.criada_em).toLocaleDateString("pt-BR")}</TableCell>
-                    <TableCell className="text-right">{o.total_membros}</TableCell>
-                    <TableCell className="text-right">{o.total_os}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex gap-1 justify-end">
-                        <Button size="icon" variant="ghost" title="Renomear" onClick={() => setEditando(o)}>
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button size="icon" variant="ghost" title={o.ativa === false ? "Ativar" : "Desativar"}
-                          onClick={() => atualizar.mutate({ id: o.id, ativa: !(o.ativa !== false) })}>
-                          {o.ativa === false ? <Power className="h-3.5 w-3.5" /> : <PowerOff className="h-3.5 w-3.5" />}
-                        </Button>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button size="icon" variant="ghost" title="Excluir"><Trash2 className="h-3.5 w-3.5 text-destructive" /></Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Excluir "{o.nome}"?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Esta ação é permanente e apagará todos os dados vinculados (usuários, OS, peças, financeiro).
-                                Se houver dados, considere <b>desativar</b> a oficina em vez de excluir.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => excluir.mutate(o.id)} className="bg-destructive text-destructive-foreground">
-                                Excluir permanentemente
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {rows.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-6">Nenhuma oficina encontrada.</TableCell></TableRow>}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-
-        <Dialog open={!!editando} onOpenChange={(v) => !v && setEditando(null)}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Renomear oficina</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-2">
-              <Label>Nome</Label>
-              <Input value={editando?.nome ?? ""} onChange={(e) => setEditando({ ...editando, nome: e.target.value })} />
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setEditando(null)}>Cancelar</Button>
-              <Button onClick={() => atualizar.mutate({ id: editando.id, nome: editando.nome })}>Salvar</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </CardContent>
-    </Card>
   );
 }
 
@@ -469,7 +128,7 @@ function UsuariosTab({ meId }: { meId: string }) {
   }), [usuarios, q]);
 
   return (
-    <Card>
+    <Card className="mt-4">
       <CardHeader className="flex flex-row items-center justify-between gap-2 flex-wrap">
         <CardTitle>Usuários ({usuarios.length})</CardTitle>
         <div className="relative">
@@ -691,7 +350,7 @@ function ConvitesTab() {
   }), [data, q]);
 
   return (
-    <Card>
+    <Card className="mt-4">
       <CardHeader className="flex flex-row items-center justify-between gap-2 flex-wrap">
         <CardTitle>Convites ({data.length})</CardTitle>
         <div className="flex gap-2 items-center flex-wrap">
@@ -799,81 +458,6 @@ function ConvitesTab() {
                   </TableRow>
                 ))}
                 {rows.length === 0 && <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-6">Nenhum convite ainda. Clique em "Novo convite" para gerar o primeiro.</TableCell></TableRow>}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function OsRecentesTab() {
-  const { data = [], isLoading } = useQuery({
-    queryKey: ["admin-os"],
-    queryFn: async () => {
-      const { data, error } = await (supabase.rpc as any)("admin_listar_os_recentes", { _limit: 100 });
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-  return (
-    <Card>
-      <CardHeader><CardTitle>OS Recentes ({data.length})</CardTitle></CardHeader>
-      <CardContent>
-        {isLoading ? <p className="text-sm text-muted-foreground">Carregando...</p> : (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader><TableRow><TableHead>Placa</TableHead><TableHead>Oficina</TableHead><TableHead>Status</TableHead><TableHead>Versão</TableHead><TableHead>Criada em</TableHead></TableRow></TableHeader>
-              <TableBody>
-                {(data as any[]).map((o: any) => (
-                  <TableRow key={o.id}>
-                    <TableCell className="font-mono">{o.placa}</TableCell>
-                    <TableCell>{o.oficina_nome}</TableCell>
-                    <TableCell><Badge variant="outline">{o.status}</Badge></TableCell>
-                    <TableCell>v{o.versao ?? 1}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{new Date(o.created_at).toLocaleString("pt-BR")}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function VisualizacoesTab() {
-  const { data = [], isLoading } = useQuery({
-    queryKey: ["admin-views"],
-    queryFn: async () => {
-      const { data, error } = await (supabase.rpc as any)("admin_listar_visualizacoes", { _limit: 200 });
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Visualizações do link de acompanhamento</CardTitle>
-        <p className="text-xs text-muted-foreground">Cada vez que um cliente consulta uma placa via /r/PLACA ou /acompanhar.</p>
-      </CardHeader>
-      <CardContent>
-        {isLoading ? <p className="text-sm text-muted-foreground">Carregando...</p> : (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader><TableRow><TableHead>Data/hora</TableHead><TableHead>Placa</TableHead><TableHead>Oficina</TableHead><TableHead>Dispositivo</TableHead></TableRow></TableHeader>
-              <TableBody>
-                {(data as any[]).map((v: any) => (
-                  <TableRow key={v.id}>
-                    <TableCell className="text-xs">{new Date(v.created_at).toLocaleString("pt-BR")}</TableCell>
-                    <TableCell className="font-mono">{v.placa}</TableCell>
-                    <TableCell>{v.oficina_nome ?? <span className="text-muted-foreground italic">—</span>}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground truncate max-w-xs">{v.user_agent ?? "—"}</TableCell>
-                  </TableRow>
-                ))}
-                {data.length === 0 && <TableRow><TableCell colSpan={4} className="text-center text-muted-foreground py-6">Ainda sem visualizações.</TableCell></TableRow>}
               </TableBody>
             </Table>
           </div>
