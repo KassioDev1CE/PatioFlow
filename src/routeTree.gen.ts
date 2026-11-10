@@ -12,8 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AcompanharRouteImport } from './routes/acompanhar'
+import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
 import { Route as AuthenticatedAssinaturaRouteImport } from './routes/_authenticated/assinatura'
 import { Route as AuthenticatedClientesRouteImport } from './routes/_authenticated/clientes'
@@ -23,6 +23,11 @@ import { Route as AuthenticatedEstoqueRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authenticated/financeiro'
 import { Route as AuthenticatedLembretesRouteImport } from './routes/_authenticated/lembretes'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminAcessosRouteImport } from './routes/admin/acessos'
+import { Route as AdminAssinaturasRouteImport } from './routes/admin/assinaturas'
+import { Route as AdminAuditoriaRouteImport } from './routes/admin/auditoria'
+import { Route as AdminOficinasRouteImport } from './routes/admin/oficinas'
 import { Route as AgendarIndexRouteImport } from './routes/agendar.index'
 import { Route as AgendarSlugRouteImport } from './routes/agendar.$slug'
 import { Route as RPlacaRouteImport } from './routes/r.$placa'
@@ -46,15 +51,15 @@ const AcompanharRoute = AcompanharRouteImport.update({
   path: '/acompanhar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRouteRoute = AdminRouteRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAgendamentosRoute =
   AuthenticatedAgendamentosRouteImport.update({
@@ -102,6 +107,31 @@ const AuthenticatedRelatoriosRoute = AuthenticatedRelatoriosRouteImport.update({
   path: '/relatorios',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminAcessosRoute = AdminAcessosRouteImport.update({
+  id: '/acessos',
+  path: '/acessos',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminAssinaturasRoute = AdminAssinaturasRouteImport.update({
+  id: '/assinaturas',
+  path: '/assinaturas',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminAuditoriaRoute = AdminAuditoriaRouteImport.update({
+  id: '/auditoria',
+  path: '/auditoria',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminOficinasRoute = AdminOficinasRouteImport.update({
+  id: '/oficinas',
+  path: '/oficinas',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AgendarIndexRoute = AgendarIndexRouteImport.update({
   id: '/agendar/',
   path: '/agendar/',
@@ -147,9 +177,9 @@ const AuthenticatedClientesIdAnexosRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteRouteWithChildren
   '/acompanhar': typeof AcompanharRoute
   '/auth': typeof AuthRoute
-  '/admin': typeof AuthenticatedAdminRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/assinatura': typeof AuthenticatedAssinaturaRoute
   '/clientes': typeof AuthenticatedClientesRouteWithChildren
@@ -159,8 +189,13 @@ export interface FileRoutesByFullPath {
   '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/lembretes': typeof AuthenticatedLembretesRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/admin/acessos': typeof AdminAcessosRoute
+  '/admin/assinaturas': typeof AdminAssinaturasRoute
+  '/admin/auditoria': typeof AdminAuditoriaRoute
+  '/admin/oficinas': typeof AdminOficinasRoute
   '/agendar/$slug': typeof AgendarSlugRoute
   '/r/$placa': typeof RPlacaRoute
+  '/admin/': typeof AdminIndexRoute
   '/agendar/': typeof AgendarIndexRoute
   '/clientes/$id': typeof AuthenticatedClientesIdRouteWithChildren
   '/estoque/importar': typeof AuthenticatedEstoqueImportarRoute
@@ -172,7 +207,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/acompanhar': typeof AcompanharRoute
   '/auth': typeof AuthRoute
-  '/admin': typeof AuthenticatedAdminRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/assinatura': typeof AuthenticatedAssinaturaRoute
   '/clientes': typeof AuthenticatedClientesRouteWithChildren
@@ -182,8 +216,13 @@ export interface FileRoutesByTo {
   '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/lembretes': typeof AuthenticatedLembretesRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/admin/acessos': typeof AdminAcessosRoute
+  '/admin/assinaturas': typeof AdminAssinaturasRoute
+  '/admin/auditoria': typeof AdminAuditoriaRoute
+  '/admin/oficinas': typeof AdminOficinasRoute
   '/agendar/$slug': typeof AgendarSlugRoute
   '/r/$placa': typeof RPlacaRoute
+  '/admin': typeof AdminIndexRoute
   '/agendar': typeof AgendarIndexRoute
   '/clientes/$id': typeof AuthenticatedClientesIdRouteWithChildren
   '/estoque/importar': typeof AuthenticatedEstoqueImportarRoute
@@ -195,9 +234,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/admin': typeof AdminRouteRouteWithChildren
   '/acompanhar': typeof AcompanharRoute
   '/auth': typeof AuthRoute
-  '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/agendamentos': typeof AuthenticatedAgendamentosRoute
   '/_authenticated/assinatura': typeof AuthenticatedAssinaturaRoute
   '/_authenticated/clientes': typeof AuthenticatedClientesRouteWithChildren
@@ -207,8 +246,13 @@ export interface FileRoutesById {
   '/_authenticated/financeiro': typeof AuthenticatedFinanceiroRoute
   '/_authenticated/lembretes': typeof AuthenticatedLembretesRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
+  '/admin/acessos': typeof AdminAcessosRoute
+  '/admin/assinaturas': typeof AdminAssinaturasRoute
+  '/admin/auditoria': typeof AdminAuditoriaRoute
+  '/admin/oficinas': typeof AdminOficinasRoute
   '/agendar/$slug': typeof AgendarSlugRoute
   '/r/$placa': typeof RPlacaRoute
+  '/admin/': typeof AdminIndexRoute
   '/agendar/': typeof AgendarIndexRoute
   '/_authenticated/clientes/$id': typeof AuthenticatedClientesIdRouteWithChildren
   '/_authenticated/estoque_/importar': typeof AuthenticatedEstoqueImportarRoute
@@ -220,9 +264,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/acompanhar'
     | '/auth'
-    | '/admin'
     | '/agendamentos'
     | '/assinatura'
     | '/clientes'
@@ -232,8 +276,13 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/lembretes'
     | '/relatorios'
+    | '/admin/acessos'
+    | '/admin/assinaturas'
+    | '/admin/auditoria'
+    | '/admin/oficinas'
     | '/agendar/$slug'
     | '/r/$placa'
+    | '/admin/'
     | '/agendar/'
     | '/clientes/$id'
     | '/estoque/importar'
@@ -245,7 +294,6 @@ export interface FileRouteTypes {
     | '/'
     | '/acompanhar'
     | '/auth'
-    | '/admin'
     | '/agendamentos'
     | '/assinatura'
     | '/clientes'
@@ -255,8 +303,13 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/lembretes'
     | '/relatorios'
+    | '/admin/acessos'
+    | '/admin/assinaturas'
+    | '/admin/auditoria'
+    | '/admin/oficinas'
     | '/agendar/$slug'
     | '/r/$placa'
+    | '/admin'
     | '/agendar'
     | '/clientes/$id'
     | '/estoque/importar'
@@ -267,9 +320,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/admin'
     | '/acompanhar'
     | '/auth'
-    | '/_authenticated/admin'
     | '/_authenticated/agendamentos'
     | '/_authenticated/assinatura'
     | '/_authenticated/clientes'
@@ -279,8 +332,13 @@ export interface FileRouteTypes {
     | '/_authenticated/financeiro'
     | '/_authenticated/lembretes'
     | '/_authenticated/relatorios'
+    | '/admin/acessos'
+    | '/admin/assinaturas'
+    | '/admin/auditoria'
+    | '/admin/oficinas'
     | '/agendar/$slug'
     | '/r/$placa'
+    | '/admin/'
     | '/agendar/'
     | '/_authenticated/clientes/$id'
     | '/_authenticated/estoque_/importar'
@@ -292,6 +350,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AdminRouteRoute: typeof AdminRouteRouteWithChildren
   AcompanharRoute: typeof AcompanharRoute
   AuthRoute: typeof AuthRoute
   AgendarSlugRoute: typeof AgendarSlugRoute
@@ -322,19 +381,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AcompanharRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/admin': {
-      id: '/_authenticated/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AuthenticatedAdminRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/agendamentos': {
       id: '/_authenticated/agendamentos'
@@ -398,6 +457,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/relatorios'
       preLoaderRoute: typeof AuthenticatedRelatoriosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/acessos': {
+      id: '/admin/acessos'
+      path: '/acessos'
+      fullPath: '/admin/acessos'
+      preLoaderRoute: typeof AdminAcessosRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/assinaturas': {
+      id: '/admin/assinaturas'
+      path: '/assinaturas'
+      fullPath: '/admin/assinaturas'
+      preLoaderRoute: typeof AdminAssinaturasRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/auditoria': {
+      id: '/admin/auditoria'
+      path: '/auditoria'
+      fullPath: '/admin/auditoria'
+      preLoaderRoute: typeof AdminAuditoriaRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/oficinas': {
+      id: '/admin/oficinas'
+      path: '/oficinas'
+      fullPath: '/admin/oficinas'
+      preLoaderRoute: typeof AdminOficinasRouteImport
+      parentRoute: typeof AdminRouteRoute
     }
     '/agendar/': {
       id: '/agendar/'
@@ -486,7 +580,6 @@ const AuthenticatedClientesRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAgendamentosRoute: typeof AuthenticatedAgendamentosRoute
   AuthenticatedAssinaturaRoute: typeof AuthenticatedAssinaturaRoute
   AuthenticatedClientesRoute: typeof AuthenticatedClientesRouteWithChildren
@@ -502,7 +595,6 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAgendamentosRoute: AuthenticatedAgendamentosRoute,
   AuthenticatedAssinaturaRoute: AuthenticatedAssinaturaRoute,
   AuthenticatedClientesRoute: AuthenticatedClientesRouteWithChildren,
@@ -520,9 +612,30 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface AdminRouteRouteChildren {
+  AdminAcessosRoute: typeof AdminAcessosRoute
+  AdminAssinaturasRoute: typeof AdminAssinaturasRoute
+  AdminAuditoriaRoute: typeof AdminAuditoriaRoute
+  AdminOficinasRoute: typeof AdminOficinasRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminAcessosRoute: AdminAcessosRoute,
+  AdminAssinaturasRoute: AdminAssinaturasRoute,
+  AdminAuditoriaRoute: AdminAuditoriaRoute,
+  AdminOficinasRoute: AdminOficinasRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
+  AdminRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AdminRouteRoute: AdminRouteRouteWithChildren,
   AcompanharRoute: AcompanharRoute,
   AuthRoute: AuthRoute,
   AgendarSlugRoute: AgendarSlugRoute,
