@@ -62,7 +62,7 @@ function MinhaAssinatura() {
           <p className="text-sm text-muted-foreground mt-1">Faturas de acesso ao PatioFlow e status do seu pagamento.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <PixPayment />
+          <PixPayment oficina={me?.nome} />
           <Button asChild variant="outline">
             <a href={apoio} target="_blank" rel="noopener noreferrer">
               <MessageCircle className="h-4 w-4 mr-2" /> Falar com o suporte
@@ -143,7 +143,7 @@ function MinhaAssinatura() {
       </Card>
 
       <p className="text-xs text-muted-foreground">
-        O acesso é suspenso automaticamente após {BILLING_SUSPENSAO_DIAS} dias de atraso. Enviamos um aviso a partir de {BILLING_AVISO_DIAS} dias antes do vencimento. Para confirmar um pagamento, fale com o suporte.
+        O acesso é suspenso automaticamente após {BILLING_SUSPENSAO_DIAS} dias de atraso. Enviamos um aviso a partir de {BILLING_AVISO_DIAS} dias antes do vencimento. A liberação é feita pelo administrador da plataforma: após pagar o PIX, envie o comprovante para que ele dê baixa.
       </p>
     </div>
   );

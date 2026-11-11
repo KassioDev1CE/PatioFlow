@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentProps } from "react";
 import QRCode from "qrcode";
-import { Check, Copy, Download, QrCode } from "lucide-react";
+import { Check, Copy, Download, MessageCircle, QrCode, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,10 +13,13 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { money } from "@/lib/platform-billing";
+import { PLATFORM_ADMIN_WHATSAPP, msgComprovante, waLink } from "@/lib/messaging";
 import { PIX_NOME_TITULAR, PIX_VALOR_ASSINATURA, buildPixPayload, formatPixKey } from "@/lib/pix";
 
 type PixPaymentProps = {
   valor?: number;
+  /** Nome da oficina, usado na mensagem de envio do comprovante. */
+  oficina?: string | null;
   label?: string;
   variant?: ComponentProps<typeof Button>["variant"];
   size?: ComponentProps<typeof Button>["size"];
@@ -28,6 +31,7 @@ type PixPaymentProps = {
  */
 export function PixPayment({
   valor = PIX_VALOR_ASSINATURA,
+  oficina,
   label = "Pagar com PIX",
   variant = "default",
   size = "default",
@@ -37,6 +41,7 @@ export function PixPayment({
   const [qr, setQr] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
   const payload = buildPixPayload(valor);
+  const comprovante = waLink(PLATFORM_ADMIN_WHATSAPP, msgComprovante({ valor, oficina }));
 
   useEffect(() => {
     if (!open) return;
@@ -110,6 +115,21 @@ export function PixPayment({
               {copiado ? <Check className="h-4 w-4 text-status-ok" /> : <Copy className="h-4 w-4" />}
             </Button>
           </div>
+        </div>
+
+        <div className="rounded-lg border border-status-warn/40 bg-status-warn/10 p-3 text-xs text-muted-foreground space-y-2">
+          <p className="flex items-center gap-1.5 font-medium text-foreground">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-status-warn" /> A liberação é feita pelo administrador
+          </p>
+          <p>
+            Depois de pagar, envie o comprovante ao administrador da plataforma para que ele dê baixa e libere o seu
+            acesso.
+          </p>
+          <Button asChild variant="outline" size="sm">
+            <a href={comprovante} target="_blank" rel="noopener noreferrer">
+              <MessageCircle className="h-3.5 w-3.5 mr-1.5" /> Enviar comprovante
+            </a>
+          </Button>
         </div>
 
         <DialogFooter className="gap-2 sm:gap-2">
