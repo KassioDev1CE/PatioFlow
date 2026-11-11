@@ -4,6 +4,7 @@ import { RequireRole } from "@/components/RequireRole";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/lib/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PixPayment } from "@/components/PixPayment";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -60,11 +61,14 @@ function MinhaAssinatura() {
           <h1 className="text-3xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>Minha assinatura</h1>
           <p className="text-sm text-muted-foreground mt-1">Faturas de acesso ao PatioFlow e status do seu pagamento.</p>
         </div>
-        <Button asChild variant="outline">
-          <a href={apoio} target="_blank" rel="noopener noreferrer">
-            <MessageCircle className="h-4 w-4 mr-2" /> Falar com o suporte
-          </a>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <PixPayment />
+          <Button asChild variant="outline">
+            <a href={apoio} target="_blank" rel="noopener noreferrer">
+              <MessageCircle className="h-4 w-4 mr-2" /> Falar com o suporte
+            </a>
+          </Button>
+        </div>
       </header>
 
       <StatusCard suspenso={suspenso} emAtraso={emAtraso} diasAtraso={billing.data?.dias_atraso ?? resumo.diasAtrasoMax} diasParaVencer={resumo.diasParaProximoVencimento} />

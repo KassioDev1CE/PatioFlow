@@ -3,6 +3,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ArrowRight, BellRing, LockKeyhole, RefreshCw, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PixPayment } from '@/components/PixPayment';
 import { supabase } from '@/integrations/supabase/client';
 import { useSession } from '@/lib/session';
 import {
@@ -61,6 +62,7 @@ export function PlatformAccessGate({ children }: { children: ReactNode }) {
           </div>
           <p className="text-sm text-muted-foreground">Seus dados foram preservados. O acesso retorna após a confirmação do pagamento, desde que não existam outras cobranças em atraso de cinco dias ou mais.</p>
           <div className="flex flex-wrap gap-3">
+            <PixPayment label="Pagar com PIX" />
             <Button disabled={billing.isFetching} onClick={async () => { await billing.refetch(); await qc.invalidateQueries(); }}><RefreshCw className="h-4 w-4 mr-2" />Verificar pagamento</Button>
             <Button variant="outline" onClick={exit}><LogOut className="h-4 w-4 mr-2" />Sair</Button>
           </div>
@@ -78,9 +80,12 @@ export function PlatformAccessGate({ children }: { children: ReactNode }) {
             Pagamento do acesso em atraso: <strong>{money(status.valor_pendente)}</strong>. Suspensão em {Math.max(0, 5 - status.dias_atraso)} dia(s), caso o pagamento não seja confirmado pelo administrador.
           </div>
           {me?.role === 'owner' && (
-            <Link to="/assinatura" className="text-sm font-medium text-primary inline-flex items-center gap-1 shrink-0 hover:underline">
-              Ver faturas <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            <div className="flex items-center gap-3 shrink-0">
+              <PixPayment size="sm" variant="outline" label="Pagar com PIX" />
+              <Link to="/assinatura" className="text-sm font-medium text-primary inline-flex items-center gap-1 hover:underline">
+                Ver faturas <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           )}
         </div>
       )}
@@ -90,9 +95,12 @@ export function PlatformAccessGate({ children }: { children: ReactNode }) {
           <div className="text-sm flex-1">
             Sua assinatura PatioFlow {diasAviso <= 0 ? 'vence hoje' : `vence em ${diasAviso} dia(s)`} ({dateLabel(resumo.proxima.vencimento)}) — <strong>{money(Number(resumo.proxima.valor))}</strong>. Regularize para evitar a suspensão do acesso.
           </div>
-          <Link to="/assinatura" className="text-sm font-medium text-primary inline-flex items-center gap-1 shrink-0 hover:underline">
-            Ver faturas <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          <div className="flex items-center gap-3 shrink-0">
+            <PixPayment size="sm" variant="outline" label="Pagar com PIX" />
+            <Link to="/assinatura" className="text-sm font-medium text-primary inline-flex items-center gap-1 hover:underline">
+              Ver faturas <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
       )}
       {children}
