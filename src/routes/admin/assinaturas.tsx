@@ -27,6 +27,7 @@ export const Route = createFileRoute("/admin/assinaturas")({
       { title: "Assinaturas & vencimentos — Plataforma PatioFlow" },
       { name: "description", content: "Vencimentos, atrasos e suspensões das assinaturas das oficinas ativas." },
       { property: "og:title", content: "Assinaturas & vencimentos — Plataforma PatioFlow" },
+      { property: "og:description", content: "Vencimentos, atrasos e suspensões das assinaturas das oficinas ativas." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

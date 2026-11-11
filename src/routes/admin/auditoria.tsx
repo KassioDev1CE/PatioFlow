@@ -15,6 +15,7 @@ export const Route = createFileRoute("/admin/auditoria")({
       { title: "Auditoria — Plataforma PatioFlow" },
       { name: "description", content: "Trilha de auditoria das ações realizadas na plataforma PatioFlow." },
       { property: "og:title", content: "Auditoria — Plataforma PatioFlow" },
+      { property: "og:description", content: "Trilha de auditoria das ações realizadas na plataforma PatioFlow." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

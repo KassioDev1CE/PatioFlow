@@ -14,6 +14,7 @@ export const Route = createFileRoute("/admin/")({
       { title: "Visão geral — Plataforma PatioFlow" },
       { name: "description", content: "Métricas globais, ordens de serviço e visualizações da plataforma." },
       { property: "og:title", content: "Visão geral — Plataforma PatioFlow" },
+      { property: "og:description", content: "Métricas globais, ordens de serviço e visualizações da plataforma." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
