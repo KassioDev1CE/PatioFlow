@@ -1,11 +1,12 @@
 import { type ReactNode } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowRight, BellRing, LockKeyhole, RefreshCw, LogOut } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BellRing, LockKeyhole, MessageCircle, RefreshCw, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PixPayment } from '@/components/PixPayment';
 import { supabase } from '@/integrations/supabase/client';
 import { useSession } from '@/lib/session';
+import { PLATFORM_ADMIN_WHATSAPP, msgComprovante, waLink } from '@/lib/messaging';
 import {
   BILLING_AVISO_DIAS,
   billingStatusOptions,
@@ -47,6 +48,10 @@ export function PlatformAccessGate({ children }: { children: ReactNode }) {
   const status = billing.data;
   const resumo = resumoAssinatura(charges.data ?? []);
   const diasAviso = resumo.diasParaProximoVencimento;
+  const comprovante = waLink(
+    PLATFORM_ADMIN_WHATSAPP,
+    msgComprovante({ valor: Number(status.valor_pendente), oficina: me?.nome }),
+  );
 
   if (status.suspenso) {
     return (
@@ -61,8 +66,18 @@ export function PlatformAccessGate({ children }: { children: ReactNode }) {
             {status.vencimento && <p>Primeiro vencimento: {dateLabel(status.vencimento)}</p>}
           </div>
           <p className="text-sm text-muted-foreground">Seus dados foram preservados. O acesso retorna após a confirmação do pagamento, desde que não existam outras cobranças em atraso de cinco dias ou mais.</p>
+          <div className="rounded-lg border border-status-warn/40 bg-status-warn/10 p-3 text-xs text-muted-foreground flex items-start gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-status-warn" />
+            <span>
+              A liberação é feita pelo administrador da plataforma. Depois de pagar o PIX, envie o comprovante para que
+              ele dê baixa e reative o seu acesso.
+            </span>
+          </div>
           <div className="flex flex-wrap gap-3">
-            <PixPayment label="Pagar com PIX" />
+            <PixPayment label="Pagar com PIX" oficina={me?.nome} />
+            <Button asChild variant="outline">
+              <a href={comprovante} target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4 mr-2" />Enviar comprovante</a>
+            </Button>
             <Button disabled={billing.isFetching} onClick={async () => { await billing.refetch(); await qc.invalidateQueries(); }}><RefreshCw className="h-4 w-4 mr-2" />Verificar pagamento</Button>
             <Button variant="outline" onClick={exit}><LogOut className="h-4 w-4 mr-2" />Sair</Button>
           </div>
@@ -81,7 +96,7 @@ export function PlatformAccessGate({ children }: { children: ReactNode }) {
           </div>
           {me?.role === 'owner' && (
             <div className="flex items-center gap-3 shrink-0">
-              <PixPayment size="sm" variant="outline" label="Pagar com PIX" />
+              <PixPayment size="sm" variant="outline" label="Pagar com PIX" oficina={me?.nome} />
               <Link to="/assinatura" className="text-sm font-medium text-primary inline-flex items-center gap-1 hover:underline">
                 Ver faturas <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -96,7 +111,7 @@ export function PlatformAccessGate({ children }: { children: ReactNode }) {
             Sua assinatura PatioFlow {diasAviso <= 0 ? 'vence hoje' : `vence em ${diasAviso} dia(s)`} ({dateLabel(resumo.proxima.vencimento)}) — <strong>{money(Number(resumo.proxima.valor))}</strong>. Regularize para evitar a suspensão do acesso.
           </div>
           <div className="flex items-center gap-3 shrink-0">
-            <PixPayment size="sm" variant="outline" label="Pagar com PIX" />
+            <PixPayment size="sm" variant="outline" label="Pagar com PIX" oficina={me?.nome} />
             <Link to="/assinatura" className="text-sm font-medium text-primary inline-flex items-center gap-1 hover:underline">
               Ver faturas <ArrowRight className="h-3.5 w-3.5" />
             </Link>

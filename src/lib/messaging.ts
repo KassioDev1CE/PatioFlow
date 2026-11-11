@@ -1,5 +1,8 @@
 // Helpers de mensageria: WhatsApp e link de pagamento (Pix "copia e cola" simples).
 
+/** WhatsApp do administrador da plataforma, que recebe os comprovantes de pagamento. */
+export const PLATFORM_ADMIN_WHATSAPP = "5588988718484";
+
 function normalizePhone(raw: string | null | undefined): string {
   if (!raw) return "";
   const digits = raw.replace(/\D/g, "");
@@ -32,4 +35,10 @@ export function msgCobranca(params: { cliente: string; placa: string; total: num
 
 export function msgLembrete(params: { cliente: string; placa: string }) {
   return `Olá, ${params.cliente}! Já se passaram alguns meses desde o último serviço no seu ${params.placa}. Que tal agendar uma revisão preventiva? 🚗🔧`;
+}
+
+/** Mensagem para envio do comprovante de pagamento da assinatura ao administrador. */
+export function msgComprovante(params: { valor: number; oficina?: string | null }) {
+  const de = params.oficina ? ` da oficina ${params.oficina}` : "";
+  return `Olá! Sou responsável pela oficina${de} e acabei de pagar a assinatura do PatioFlow via PIX no valor de R$ ${params.valor.toFixed(2)}. Segue o comprovante.`;
 }
