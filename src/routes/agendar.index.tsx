@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Search, MapPin, ChevronRight } from "lucide-react";
 import { PatioFlowLogo } from "@/components/PatioFlowLogo";
+import { ThemeToggle } from "@/lib/theme";
 
 export const Route = createFileRoute("/agendar/")({
   head: () => ({
@@ -31,10 +32,11 @@ function Diretorio() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border/60">
-        <div className="max-w-2xl mx-auto px-4 py-4 flex items-center gap-3">
+        <div className="max-w-2xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
           <Link to="/">
             <PatioFlowLogo size="sm" />
           </Link>
+          <ThemeToggle className="h-9 w-9" />
         </div>
       </header>
       <main className="max-w-2xl mx-auto px-4 py-8 space-y-6">

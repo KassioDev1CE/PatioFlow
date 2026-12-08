@@ -120,25 +120,27 @@ function Relatorios() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-4">
-        <KPI titulo="Receita paga" valor={`R$ ${receita.toFixed(2)}`} />
-        <KPI titulo="A receber" valor={`R$ ${aReceber.toFixed(2)}`} />
-        <KPI titulo="OS finalizadas" valor={String(finalizadas)} />
-        <KPI titulo="Ticket médio" valor={`R$ ${ticket.toFixed(2)}`} />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-border rounded-lg border border-border overflow-hidden shadow-[var(--shadow-card)]">
+        <KPI titulo="Receita paga" valor={receita.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} dotClass="bg-status-ok" />
+        <KPI titulo="A receber" valor={aReceber.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} dotClass="bg-primary" />
+        <KPI titulo="OS finalizadas" valor={String(finalizadas)} dotClass="bg-status-ok" />
+        <KPI titulo="Ticket médio" valor={ticket.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} dotClass="bg-status-warn" />
       </div>
 
       <Card>
-        <CardHeader><CardTitle>Faturamento por mês</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">Faturamento por mês</CardTitle></CardHeader>
         <CardContent>
           {linhas.length === 0 && <p className="text-sm text-muted-foreground">Sem dados no período selecionado.</p>}
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {linhas.map(([mes, v]) => (
               <div key={mes} className="flex items-center gap-3">
-                <span className="w-20 text-sm text-muted-foreground">{mes}</span>
-                <div className="flex-1 h-6 bg-muted rounded overflow-hidden">
-                  <div className="h-full" style={{ width: `${(v / max) * 100}%`, background: "var(--gradient-primary)" }} />
+                <span className="w-20 text-xs font-mono text-muted-foreground tabular-nums">{mes}</span>
+                <div className="flex-1 h-5 bg-muted rounded-sm overflow-hidden">
+                  <div className="h-full bg-primary" style={{ width: `${(v / max) * 100}%` }} />
                 </div>
-                <span className="w-28 text-sm text-right font-medium">R$ {v.toFixed(2)}</span>
+                <span className="w-28 text-sm text-right font-semibold tabular-nums">
+                  {v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                </span>
               </div>
             ))}
           </div>
@@ -148,13 +150,16 @@ function Relatorios() {
   );
 }
 
-function KPI({ titulo, valor }: { titulo: string; valor: string }) {
+function KPI({ titulo, valor, dotClass }: { titulo: string; valor: string; dotClass: string }) {
   return (
-    <Card>
-      <CardHeader className="pb-2"><CardTitle className="text-sm text-muted-foreground font-normal">{titulo}</CardTitle></CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>{valor}</div>
-      </CardContent>
-    </Card>
+    <div className="bg-card px-4 py-3.5 flex flex-col justify-between gap-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-muted-foreground">{titulo}</span>
+        <span className={`h-2 w-2 rounded-full shrink-0 ${dotClass}`} />
+      </div>
+      <div className="text-xl sm:text-2xl font-bold tracking-tight tabular-nums" style={{ fontFamily: "Sora, sans-serif" }}>
+        {valor}
+      </div>
+    </div>
   );
 }

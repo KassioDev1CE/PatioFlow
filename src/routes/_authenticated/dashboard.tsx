@@ -235,7 +235,7 @@ function Dashboard() {
           {OS_STATUSES.map((status) => {
             const items = osFiltradas.filter((o: any) => o.status === status);
             return (
-              <div key={status} className="rounded-lg border border-border bg-[#0C0E13] p-2.5 flex flex-col">
+              <div key={status} className="rounded-lg border border-border bg-surface-subtle p-2.5 flex flex-col">
                 <div className="flex items-center justify-between px-1.5 pb-2.5 mb-2 border-b border-border/70">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className={`h-2 w-2 rounded-full shrink-0 ${STAGE_DOT[status] ?? "bg-muted-foreground"}`} />
@@ -255,7 +255,7 @@ function Dashboard() {
                     return (
                       <Card
                         key={o.id}
-                        className="group relative p-3 hover:border-primary/50 hover:bg-[#151922] transition-colors overflow-hidden"
+                        className="group relative p-3 hover:border-primary/50 hover:bg-accent/40 transition-colors overflow-hidden"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <Link to="/os/$id" params={{ id: o.id }} className="min-w-0 flex-1 space-y-2">
@@ -295,7 +295,7 @@ function Dashboard() {
                             </span>
                             <span className={`font-mono tabular-nums ${pctText}`}>{Math.round(pct * 100)}%</span>
                           </div>
-                          <div className="h-1 w-full rounded-full bg-white/[0.06] overflow-hidden">
+                          <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
                             <div className={`h-full rounded-full ${bar}`} style={{ width: `${pctClamped}%` }} />
                           </div>
                         </Link>
@@ -329,7 +329,7 @@ function Dashboard() {
                       ? "text-status-warn border-status-warn/40 bg-status-warn/10"
                       : "text-status-ok border-status-ok/40 bg-status-ok/10";
                 return (
-                  <div key={o.id} className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-white/[0.02] transition-colors">
+                  <div key={o.id} className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-hover-surface transition-colors">
                     <Link to="/os/$id" params={{ id: o.id }} className="min-w-0 flex-1 flex items-center gap-3.5">
                       <VehiclePlate placa={o.veiculos?.placa} size="md" />
                       <div className="min-w-0">

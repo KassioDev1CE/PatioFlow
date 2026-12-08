@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } 
 import { supabase } from "@/integrations/supabase/client";
 import { LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell, Package, Menu, UserCog, Shield, CalendarCheck, Receipt } from "lucide-react";
 import { PatioFlowLogo } from "@/components/PatioFlowLogo";
+import { ThemeToggle } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -84,8 +85,8 @@ function AuthedLayout() {
         to={to}
         className={`group relative flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
           active
-            ? "bg-white/[0.06] text-foreground"
-            : "text-muted-foreground hover:text-foreground hover:bg-white/[0.03]"
+            ? "bg-sidebar-accent text-sidebar-accent-foreground"
+            : "text-sidebar-foreground/75 hover:text-sidebar-foreground hover:bg-hover-surface"
         }`}
       >
         {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-primary" />}
@@ -116,7 +117,7 @@ function AuthedLayout() {
           />
         </Link>
         {me?.nome && (
-          <div className="mt-4 px-2.5 py-2 rounded-md bg-white/[0.03] border border-border flex items-center gap-2.5">
+          <div className="mt-4 px-2.5 py-2 rounded-md bg-card border border-border flex items-center gap-2.5">
             <div className="h-7 w-7 rounded-md bg-primary/15 border border-primary/25 flex items-center justify-center text-primary text-xs font-bold shrink-0">
               {me.nome.charAt(0).toUpperCase()}
             </div>
@@ -189,6 +190,7 @@ function AuthedLayout() {
             <span className="font-medium text-foreground">{pageMeta.title}</span>
           </div>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             {isOwnerLike && !pathname.startsWith("/os/nova") && (
               <Button asChild size="sm" className="shadow-sm">
                 <Link to="/os/nova">
@@ -215,15 +217,16 @@ function AuthedLayout() {
           {/* Mobile logo */}
           <PatioFlowLogo size="sm" />
 
-          {isOwnerLike ? (
-            <Button asChild size="icon" variant="outline" className="h-9 w-9">
-              <Link to="/os/nova" aria-label="Nova OS">
-                <Plus className="h-4 w-4" />
-              </Link>
-            </Button>
-          ) : (
-            <div className="h-9 w-9" />
-          )}
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle className="h-9 w-9" />
+            {isOwnerLike && (
+              <Button asChild size="icon" variant="outline" className="h-9 w-9">
+                <Link to="/os/nova" aria-label="Nova OS">
+                  <Plus className="h-4 w-4" />
+                </Link>
+              </Button>
+            )}
+          </div>
         </header>
 
         {/* Page content */}

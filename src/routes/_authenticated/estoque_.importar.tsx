@@ -57,7 +57,7 @@ function ImportarEstoque() {
       </div>
 
       <Tabs defaultValue="csv" className="w-full">
-        <TabsList className="grid grid-cols-3 w-full max-w-xl">
+        <TabsList variant="underline" className="max-w-xl">
           <TabsTrigger value="csv" className="gap-2"><FileSpreadsheet className="h-4 w-4" /> CSV</TabsTrigger>
           <TabsTrigger value="xml" className="gap-2"><FileCode2 className="h-4 w-4" /> XML (NFe)</TabsTrigger>
           <TabsTrigger value="migrar" className="gap-2"><FileCode2 className="h-4 w-4" /> XML produtos</TabsTrigger>

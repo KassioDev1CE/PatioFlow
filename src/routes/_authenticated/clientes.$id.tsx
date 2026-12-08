@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { useState } from "react";
 import { Paperclip, Upload, ExternalLink, Trash2, Car, FolderOpen } from "lucide-react";
 import { getOficinaId } from "@/lib/patio";
+import { VehiclePlate } from "@/components/VehiclePlate";
 
 export const Route = createFileRoute("/_authenticated/clientes/$id")({
   head: () => ({ meta: [
@@ -106,8 +107,11 @@ function ClienteDetail() {
         <CardContent className="space-y-3">
           {veiculos.length === 0 && <p className="text-sm text-muted-foreground">Nenhum veículo.</p>}
           {veiculos.map((v: any) => (
-            <div key={v.id} className="border border-border rounded-lg p-3">
-              <div className="font-medium">{v.placa} · {v.modelo} {v.ano ? `(${v.ano})` : ""}</div>
+            <div key={v.id} className="border border-border rounded-lg p-3.5 bg-surface-subtle/50">
+              <div className="flex items-center gap-2.5">
+                <VehiclePlate placa={v.placa} />
+                <span className="font-medium text-sm">{v.modelo} {v.ano ? `(${v.ano})` : ""}</span>
+              </div>
               {(v.ordens_servico ?? []).length === 0 ? (
                 <p className="text-xs text-muted-foreground mt-1">Sem OS registradas.</p>
               ) : (

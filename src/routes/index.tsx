@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Camera, Timer, ShieldCheck, ArrowRight, MessageCircle, Zap, TrendingUp, Lock, Users, CheckCircle2, DollarSign, Star, CalendarCheck, ChevronDown, Car, PackageCheck, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PatioFlowLogo } from "@/components/PatioFlowLogo";
+import { ThemeToggle } from "@/lib/theme";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -33,6 +34,7 @@ function Landing() {
             <PatioFlowLogo size="md" />
           </Link>
           <nav className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+            <ThemeToggle className="h-9 w-9" />
             <Link to="/acompanhar">
               <Button variant="ghost" size="sm" className="text-xs sm:text-sm h-9 text-muted-foreground hover:text-foreground">
                 Acompanhar

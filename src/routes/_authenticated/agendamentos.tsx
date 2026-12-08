@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CalendarCheck, Clock, Check, X, MessageCircle, Link2, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { waLink } from "@/lib/messaging";
+import { VehiclePlate } from "@/components/VehiclePlate";
 
 export const Route = createFileRoute("/_authenticated/agendamentos")({
   head: () => ({
@@ -86,12 +87,13 @@ function AgendamentosPage() {
     } as Record<string, any>)[a.status];
 
     return (
-      <div className="border border-border/70 bg-background/35 rounded-xl p-4 space-y-3">
+      <div className="border border-border bg-surface-subtle/50 rounded-lg p-4 space-y-3">
         <div className="flex items-start justify-between gap-2">
-          <div>
-            <div className="font-semibold">{a.cliente_nome}</div>
-            <div className="text-sm text-muted-foreground">
-              {a.veiculo_placa} {a.veiculo_modelo ? `· ${a.veiculo_modelo}` : ""}
+          <div className="flex items-center gap-3 min-w-0">
+            <VehiclePlate placa={a.veiculo_placa} />
+            <div className="min-w-0">
+              <div className="font-semibold text-sm truncate">{a.cliente_nome}</div>
+              {a.veiculo_modelo && <div className="text-xs text-muted-foreground truncate">{a.veiculo_modelo}</div>}
             </div>
           </div>
           <Badge variant={statusVariant} className="shrink-0 capitalize">{a.status}</Badge>

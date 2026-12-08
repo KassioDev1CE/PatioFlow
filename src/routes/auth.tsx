@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { PatioFlowLogo } from "@/components/PatioFlowLogo";
+import { ThemeToggle } from "@/lib/theme";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -98,7 +99,10 @@ function AuthPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4 relative">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
       <Card className="w-full max-w-md">
         <CardHeader className="items-center text-center pb-4">
           <PatioFlowLogo size="lg" showText={false} className="mb-2" />

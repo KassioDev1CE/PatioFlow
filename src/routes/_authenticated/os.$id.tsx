@@ -77,9 +77,22 @@ function OsDetail() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("ordens_servico")
-        .select("*, veiculos(placa, modelo, ano, clientes(id, nome, whatsapp, status_credito))")
+        .select("*, veiculos(placa, modelo, ano, quilometragem, clientes(id, nome, whatsapp, status_credito))")
         .eq("id", id).single();
       if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: oficinaInfo } = useQuery({
+    queryKey: ["oficina-info", (os as any)?.oficina_id],
+    enabled: !!(os as any)?.oficina_id,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("oficinas")
+        .select("nome, cidade, whatsapp")
+        .eq("id", (os as any).oficina_id)
+        .maybeSingle();
       return data;
     },
   });
@@ -266,7 +279,21 @@ function OsDetail() {
                   {OS_STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <Button size="sm" variant="outline" onClick={() => exportOsPdf({ os, itens, fotos, financeiro })}>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  exportOsPdf({
+                    os,
+                    itens,
+                    fotos,
+                    financeiro,
+                    oficina: oficinaInfo?.nome,
+                    oficinaInfo,
+                    mecanico: mecanicoAtual?.profiles?.nome,
+                  })
+                }
+              >
                 <FileDown className="h-4 w-4 mr-1.5" /> PDF
               </Button>
               <a href={waNotify} target="_blank" rel="noopener noreferrer" onClick={marcarWhatsappEnviado}>

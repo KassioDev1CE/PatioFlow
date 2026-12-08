@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MessageCircle, Check, Send, BellRing, Calendar, CheckCheck } from "lucide-react";
 import { waLink, msgLembrete } from "@/lib/messaging";
 import { toast } from "sonner";
+import { VehiclePlate } from "@/components/VehiclePlate";
 
 export const Route = createFileRoute("/_authenticated/lembretes")({
   head: () => ({
@@ -77,14 +78,16 @@ function Lembretes() {
   const Row = ({ l }: { l: any }) => {
     const link = waLink(l.clientes?.whatsapp, mensagemPara(l));
     return (
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 border border-border/60 bg-background/35 rounded-xl">
-        <div className="min-w-0">
-          <div className="font-semibold flex items-center gap-2 flex-wrap">
-            <span>{l.clientes?.nome}</span>
-            <span className="font-mono text-sm text-primary">· {l.veiculos?.placa ?? "—"}</span>
-            <Badge variant="outline" className="text-[10px]">{l.tipo}</Badge>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 border border-border bg-surface-subtle/50 rounded-lg">
+        <div className="flex items-center gap-3 min-w-0">
+          {l.veiculos?.placa && <VehiclePlate placa={l.veiculos.placa} />}
+          <div className="min-w-0">
+            <div className="font-semibold text-sm flex items-center gap-2 flex-wrap">
+              <span>{l.clientes?.nome}</span>
+              <Badge variant="outline" className="text-[10px]">{l.tipo}</Badge>
+            </div>
+            <div className="text-xs text-muted-foreground mt-0.5">{l.mensagem}</div>
           </div>
-          <div className="text-sm text-muted-foreground mt-0.5">{l.mensagem}</div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <Badge variant="outline">{l.agendado_para}</Badge>
