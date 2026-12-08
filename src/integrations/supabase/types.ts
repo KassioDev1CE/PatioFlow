@@ -902,6 +902,126 @@ export type Database = {
           },
         ]
       }
+      vendas_pdv: {
+        Row: {
+          cliente_id: string | null
+          cliente_nome: string
+          created_at: string
+          desconto: number
+          forma_pagamento: string
+          id: string
+          observacao: string | null
+          oficina_id: string
+          subtotal: number
+          total: number
+          vendedor_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cliente_id?: string | null
+          cliente_nome?: string
+          created_at?: string
+          desconto?: number
+          forma_pagamento?: string
+          id?: string
+          observacao?: string | null
+          oficina_id: string
+          subtotal?: number
+          total?: number
+          vendedor_id?: string | null
+        }
+        Update: {
+          cliente_id?: string | null
+          cliente_nome?: string
+          created_at?: string
+          desconto?: number
+          forma_pagamento?: string
+          id?: string
+          observacao?: string | null
+          oficina_id?: string
+          subtotal?: number
+          total?: number
+          vendedor_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendas_pdv_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendas_pdv_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendas_pdv_itens: {
+        Row: {
+          created_at: string
+          id: string
+          nome_peca: string
+          oficina_id: string
+          peca_id: string | null
+          preco_unitario: number
+          quantidade: number
+          sku: string | null
+          subtotal: number
+          venda_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          nome_peca: string
+          oficina_id: string
+          peca_id?: string | null
+          preco_unitario?: number
+          quantidade: number
+          sku?: string | null
+          subtotal?: number
+          venda_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nome_peca?: string
+          oficina_id?: string
+          peca_id?: string | null
+          preco_unitario?: number
+          quantidade?: number
+          sku?: string | null
+          subtotal?: number
+          venda_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendas_pdv_itens_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendas_pdv_itens_peca_id_fkey"
+            columns: ["peca_id"]
+            isOneToOne: false
+            referencedRelation: "pecas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendas_pdv_itens_venda_id_fkey"
+            columns: ["venda_id"]
+            isOneToOne: false
+            referencedRelation: "vendas_pdv"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vistoria_fotos: {
         Row: {
           created_at: string
@@ -1149,6 +1269,17 @@ export type Database = {
       platform_overdue_days: {
         Args: { _due: string; _today: string }
         Returns: number
+      }
+      registrar_venda_pdv: {
+        Args: {
+          _cliente_id?: string
+          _cliente_nome?: string
+          _desconto?: number
+          _forma_pagamento?: string
+          _itens?: Json
+          _observacao?: string
+        }
+        Returns: Json
       }
       registrar_visualizacao_rastreio: {
         Args: { _placa: string; _user_agent: string }
