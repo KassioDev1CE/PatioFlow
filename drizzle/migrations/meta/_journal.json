@@ -29,6 +29,13 @@
       "when": 1796764364554,
       "tag": "0003_pdv_vendas",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796765096668,
+      "tag": "0004_pdv_edit_delete",
+      "breakpoints": true
     }
   ]
 }
