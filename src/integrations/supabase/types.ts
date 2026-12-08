@@ -30,6 +30,7 @@ export type Database = {
           veiculo_modelo: string | null
           veiculo_placa: string
         }
+        ComputedFields: never
         Insert: {
           cliente_nome: string
           cliente_whatsapp: string
@@ -80,6 +81,7 @@ export type Database = {
           oficina_id: string
           peca_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           estoque_atual: number
@@ -128,6 +130,7 @@ export type Database = {
           oficina_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           actor_nome?: string | null
@@ -164,6 +167,7 @@ export type Database = {
           status_credito: string
           whatsapp: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -207,6 +211,7 @@ export type Database = {
           usado_em: string | null
           usado_por: string | null
         }
+        ComputedFields: never
         Insert: {
           codigo: string
           created_at?: string
@@ -256,6 +261,7 @@ export type Database = {
           status_pagamento: string
           valor_total: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data_vencimento?: string | null
@@ -317,6 +323,7 @@ export type Database = {
           updated_at: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           assinatura_em?: string | null
           assinatura_url?: string | null
@@ -401,6 +408,7 @@ export type Database = {
           updated_at: string
           veiculo_id: string | null
         }
+        ComputedFields: never
         Insert: {
           agendado_para: string
           cliente_id: string
@@ -476,6 +484,7 @@ export type Database = {
           slug: string | null
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           agenda_abertura?: string
           agenda_ativa?: boolean
@@ -532,6 +541,7 @@ export type Database = {
           versao: number
           whatsapp_enviado_em: string | null
         }
+        ComputedFields: never
         Insert: {
           assinatura_em?: string | null
           assinatura_url?: string | null
@@ -592,7 +602,7 @@ export type Database = {
           avarias_texto: string | null
           created_at: string
           id: string
-          itens: Json
+          itens: NonNullable<Json>
           oficina_id: string
           os_id: string
           sintomas: string | null
@@ -600,11 +610,12 @@ export type Database = {
           total_aprovado: number
           versao: number
         }
+        ComputedFields: never
         Insert: {
           avarias_texto?: string | null
           created_at?: string
           id?: string
-          itens?: Json
+          itens?: NonNullable<Json>
           oficina_id: string
           os_id: string
           sintomas?: string | null
@@ -616,7 +627,7 @@ export type Database = {
           avarias_texto?: string | null
           created_at?: string
           id?: string
-          itens?: Json
+          itens?: NonNullable<Json>
           oficina_id?: string
           os_id?: string
           sintomas?: string | null
@@ -648,6 +659,7 @@ export type Database = {
           sku: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           codigo_barras?: string | null
           created_at?: string
@@ -698,6 +710,7 @@ export type Database = {
           valor: number
           vencimento: string
         }
+        ComputedFields: never
         Insert: {
           confirmado_por?: string | null
           created_at?: string
@@ -741,6 +754,7 @@ export type Database = {
           nome: string | null
           oficina_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
@@ -773,6 +787,7 @@ export type Database = {
           user_agent: string | null
           veiculo_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -815,6 +830,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           oficina_id?: string | null
@@ -848,6 +864,7 @@ export type Database = {
           placa: string
           quilometragem: number | null
         }
+        ComputedFields: never
         Insert: {
           ano?: number | null
           cliente_id: string
@@ -894,6 +911,7 @@ export type Database = {
           os_id: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -975,7 +993,7 @@ export type Database = {
       }
       admin_excluir_usuario: { Args: { _user_id: string }; Returns: undefined }
       admin_listar_convites: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           codigo: string
           created_at: string
@@ -994,7 +1012,7 @@ export type Database = {
         }[]
       }
       admin_listar_oficinas: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           criada_em: string
           id: string
@@ -1016,7 +1034,7 @@ export type Database = {
         }[]
       }
       admin_listar_usuarios: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           criado_em: string
           email: string
@@ -1038,7 +1056,10 @@ export type Database = {
           user_agent: string
         }[]
       }
-      admin_metricas_globais: { Args: never; Returns: Json }
+      admin_metricas_globais: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_mover_usuario: {
         Args: { _oficina_id: string; _user_id: string }
         Returns: undefined
@@ -1064,9 +1085,9 @@ export type Database = {
           status: string
         }[]
       }
-      current_oficina_id: { Args: never; Returns: string }
+      current_oficina_id: { Args: Record<PropertyKey, never>; Returns: string }
       dashboard_metrics: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           atrasadas: number
           status: string
@@ -1121,7 +1142,10 @@ export type Database = {
         }[]
       }
       platform_access_allowed: { Args: { _oficina: string }; Returns: boolean }
-      platform_billing_status: { Args: never; Returns: Json }
+      platform_billing_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       platform_overdue_days: {
         Args: { _due: string; _today: string }
         Returns: number
