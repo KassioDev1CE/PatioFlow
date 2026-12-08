@@ -39,8 +39,68 @@ export async function uploadEvidence(file: File, subpath: string): Promise<strin
   return data?.signedUrl ?? path;
 }
 
-/** Exclui uma OS verificando retorno real do banco (RLS). */
+export function isMissingBackendObject(err: any): boolean {
+  const code = String(err?.code ?? "");
+  const msg = String(err?.message ?? "").toLowerCase();
+  return (
+    code === "PGRST202" ||
+    code === "PGRST205" ||
+    code === "42883" ||
+    code === "42P01" ||
+    msg.includes("could not find the function") ||
+    msg.includes("could not find the table") ||
+    msg.includes("does not exist")
+  );
+}
+
+/** Devolve quantidades de peças ao estoque e marca alertas como lidos se normalizar acima do mínimo. */
+export async function restaurarPecasNoEstoque(
+  oficinaId: string,
+  itens: Array<{ peca_id?: string | null; quantidade: number }>,
+): Promise<void> {
+  const pecaIds = Array.from(new Set(itens.map((i) => i.peca_id).filter(Boolean) as string[]));
+  if (pecaIds.length === 0) return;
+
+  const { data: pecas, error } = await supabase
+    .from("pecas")
+    .select("id, estoque_atual, estoque_minimo")
+    .in("id", pecaIds);
+  if (error) throw error;
+
+  const byId = new Map((pecas ?? []).map((p: any) => [p.id, p]));
+  for (const it of itens) {
+    if (!it.peca_id) continue;
+    const p: any = byId.get(it.peca_id);
+    if (!p) continue;
+    const novo = Number(p.estoque_atual ?? 0) + Number(it.quantidade ?? 1);
+    p.estoque_atual = novo;
+    const { error: updErr } = await supabase.from("pecas").update({ estoque_atual: novo }).eq("id", p.id);
+    if (updErr) throw updErr;
+    if (novo > 0 && novo > Number(p.estoque_minimo ?? 0)) {
+      await supabase
+        .from("alertas_estoque")
+        .update({ lido: true })
+        .eq("oficina_id", oficinaId)
+        .eq("peca_id", p.id)
+        .eq("lido", false);
+    }
+  }
+}
+
+/** Exclui uma OS verificando retorno real do banco (RLS) e devolve peças já baixadas ao estoque. */
 export async function deleteOrdemServico(id: string): Promise<void> {
+  const { error: rpcErr } = await (supabase as any).rpc("excluir_ordem_servico", { _os_id: id });
+  if (!rpcErr) return;
+  if (!isMissingBackendObject(rpcErr)) throw rpcErr;
+
+  const oficinaId = await getOficinaId();
+  const { data: itensBaixados } = await supabase
+    .from("itens_orcamento")
+    .select("peca_id, quantidade")
+    .eq("os_id", id)
+    .eq("baixado_estoque", true)
+    .not("peca_id", "is", null);
+
   const { data, error } = await supabase
     .from("ordens_servico")
     .delete()
@@ -49,6 +109,10 @@ export async function deleteOrdemServico(id: string): Promise<void> {
   if (error) throw error;
   if (!data || data.length === 0) {
     throw new Error("Sem permissão para excluir esta OS ou registro já removido.");
+  }
+
+  if (itensBaixados && itensBaixados.length > 0) {
+    await restaurarPecasNoEstoque(oficinaId, itensBaixados);
   }
 }
 

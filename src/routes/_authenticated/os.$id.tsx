@@ -152,6 +152,9 @@ function OsDetail() {
       await deleteOrdemServico(id);
       toast.success(`OS ${os?.veiculos?.placa ?? ""} excluída`);
       qc.invalidateQueries({ queryKey: ["os-list"] });
+      qc.invalidateQueries({ queryKey: ["pecas"] });
+      qc.invalidateQueries({ queryKey: ["alertas-estoque"] });
+      qc.invalidateQueries({ queryKey: ["alertas-estoque-count"] });
       qc.invalidateQueries({ queryKey: ["financeiro-all"] });
       qc.invalidateQueries({ queryKey: ["rel-os"] });
       qc.invalidateQueries({ queryKey: ["rel-financeiro"] });

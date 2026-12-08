@@ -20,6 +20,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { useMemo, useState } from "react";
 import {
@@ -29,13 +39,22 @@ import {
   History,
   Minus,
   Package,
+  Pencil,
   Plus,
   Search,
   ShoppingCart,
   Trash2,
   User,
 } from "lucide-react";
-import { listarVendasPdv, registrarVendaPdv, type PdvAlert, type PdvCartItem, type PdvSaleRecord } from "@/lib/pdv";
+import {
+  editarVendaPdv,
+  excluirVendaPdv,
+  listarVendasPdv,
+  registrarVendaPdv,
+  type PdvAlert,
+  type PdvCartItem,
+  type PdvSaleRecord,
+} from "@/lib/pdv";
 import { exportPdvReceiptPdf } from "@/lib/pdf";
 import { useSession } from "@/lib/session";
 
@@ -85,6 +104,9 @@ function PdvPage() {
     alertas: PdvAlert[];
     persistedInCloud: boolean;
   } | null>(null);
+  const [vendaParaEditar, setVendaParaEditar] = useState<PdvSaleRecord | null>(null);
+  const [vendaParaExcluir, setVendaParaExcluir] = useState<PdvSaleRecord | null>(null);
+  const [excluindoVenda, setExcluindoVenda] = useState(false);
 
   const { data: pecas = [] } = useQuery({
     queryKey: ["pecas"],
@@ -233,6 +255,24 @@ function PdvPage() {
       toast.error(e.message ?? "Não foi possível concluir a venda");
     } finally {
       setFinalizando(false);
+    }
+  }
+
+  async function confirmarExclusaoVenda() {
+    if (!vendaParaExcluir) return;
+    setExcluindoVenda(true);
+    try {
+      await excluirVendaPdv(vendaParaExcluir);
+      toast.success("Venda excluída e peças devolvidas ao estoque");
+      setVendaParaExcluir(null);
+      qc.invalidateQueries({ queryKey: ["pdv-vendas"] });
+      qc.invalidateQueries({ queryKey: ["pecas"] });
+      qc.invalidateQueries({ queryKey: ["alertas-estoque"] });
+      qc.invalidateQueries({ queryKey: ["alertas-estoque-count"] });
+    } catch (e: any) {
+      toast.error(e.message ?? "Não foi possível excluir a venda");
+    } finally {
+      setExcluindoVenda(false);
     }
   }
 
@@ -654,8 +694,8 @@ function PdvPage() {
                           #{String(v.id).slice(0, 8).toUpperCase()} · {new Date(v.created_at).toLocaleString("pt-BR")}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg font-bold text-primary tabular-nums" style={{ fontFamily: "Sora, sans-serif" }}>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-lg font-bold text-primary tabular-nums mr-1" style={{ fontFamily: "Sora, sans-serif" }}>
                           {brl(v.total)}
                         </span>
                         <Button
@@ -665,6 +705,25 @@ function PdvPage() {
                           onClick={() => exportPdvReceiptPdf({ venda: v, oficinaInfo })}
                         >
                           <FileDown className="h-3.5 w-3.5 mr-1" /> PDF
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setVendaParaEditar(v)}
+                          title="Editar venda"
+                        >
+                          <Pencil className="h-3.5 w-3.5 mr-1" /> Editar
+                        </Button>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                          onClick={() => setVendaParaExcluir(v)}
+                          title="Excluir venda e devolver peças ao estoque"
+                        >
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>
@@ -744,6 +803,359 @@ function PdvPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {vendaParaEditar && (
+        <EditarVendaDialog
+          venda={vendaParaEditar}
+          pecas={pecas as any[]}
+          clientes={clientes as any[]}
+          onClose={() => setVendaParaEditar(null)}
+          onSaved={(alertas) => {
+            setVendaParaEditar(null);
+            qc.invalidateQueries({ queryKey: ["pdv-vendas"] });
+            qc.invalidateQueries({ queryKey: ["pecas"] });
+            qc.invalidateQueries({ queryKey: ["alertas-estoque"] });
+            qc.invalidateQueries({ queryKey: ["alertas-estoque-count"] });
+            toast.success("Venda atualizada e estoque ajustado");
+            if (alertas.length > 0) {
+              toast.warning(`${alertas.length} alerta(s) de estoque baixo/zerado gerado(s)`);
+            }
+          }}
+        />
+      )}
+
+      <AlertDialog open={!!vendaParaExcluir} onOpenChange={(open) => !open && setVendaParaExcluir(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Excluir venda #{vendaParaExcluir ? String(vendaParaExcluir.id).slice(0, 8).toUpperCase() : ""}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              A venda de <strong>{vendaParaExcluir?.cliente_nome ?? "Consumidor final"}</strong> no valor de{" "}
+              <strong>{brl(Number(vendaParaExcluir?.total ?? 0))}</strong> será removida e todas as peças vendidas serão devolvidas automaticamente ao estoque.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={excluindoVenda}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmarExclusaoVenda}
+              disabled={excluindoVenda}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {excluindoVenda ? "Excluindo..." : "Excluir e devolver ao estoque"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
+  );
+}
+
+function EditarVendaDialog({
+  venda,
+  pecas,
+  clientes,
+  onClose,
+  onSaved,
+}: {
+  venda: PdvSaleRecord;
+  pecas: any[];
+  clientes: any[];
+  onClose: () => void;
+  onSaved: (alertas: PdvAlert[]) => void;
+}) {
+  const [clienteId, setClienteId] = useState<string | null>(venda.cliente_id ?? null);
+  const [clienteNome, setClienteNome] = useState(venda.cliente_nome ?? "Consumidor final");
+  const [formaPagamento, setFormaPagamento] = useState(venda.forma_pagamento ?? "PIX");
+  const [desconto, setDesconto] = useState(String(venda.desconto ?? 0));
+  const [observacao, setObservacao] = useState(venda.observacao ?? "");
+  const [itens, setItens] = useState<PdvCartItem[]>(() =>
+    venda.itens
+      .filter((it) => !!it.peca_id)
+      .map((it) => ({
+        peca_id: it.peca_id!,
+        nome: it.nome_peca,
+        sku: it.sku,
+        quantidade: Number(it.quantidade),
+        preco_unitario: Number(it.preco_unitario),
+      })),
+  );
+  const [addOpen, setAddOpen] = useState(false);
+  const [clienteOpen, setClienteOpen] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+
+  const pecasMap = useMemo(() => new Map(pecas.map((p) => [p.id, p])), [pecas]);
+  const origQtyMap = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const it of venda.itens) {
+      if (it.peca_id) m.set(it.peca_id, (m.get(it.peca_id) ?? 0) + Number(it.quantidade));
+    }
+    return m;
+  }, [venda.itens]);
+
+  function maxPermitido(pecaId: string) {
+    const atual = Number((pecasMap.get(pecaId) as any)?.estoque_atual ?? 0);
+    return atual + (origQtyMap.get(pecaId) ?? 0);
+  }
+
+  function alterarQtd(pecaId: string, delta: number) {
+    const max = maxPermitido(pecaId);
+    setItens((prev) =>
+      prev
+        .map((it) => {
+          if (it.peca_id !== pecaId) return it;
+          const next = it.quantidade + delta;
+          if (next <= 0) return null;
+          if (next > max) {
+            toast.error(`Saldo máximo disponível para "${it.nome}": ${max} un`);
+            return it;
+          }
+          return { ...it, quantidade: next };
+        })
+        .filter(Boolean) as PdvCartItem[],
+    );
+  }
+
+  function adicionarPeca(p: any) {
+    const max = maxPermitido(p.id);
+    const ja = itens.find((i) => i.peca_id === p.id)?.quantidade ?? 0;
+    if (ja >= max) {
+      return toast.error(`Sem saldo disponível para "${p.nome}"`);
+    }
+    setItens((prev) => {
+      const existing = prev.find((i) => i.peca_id === p.id);
+      if (existing) {
+        return prev.map((i) => (i.peca_id === p.id ? { ...i, quantidade: i.quantidade + 1 } : i));
+      }
+      return [
+        ...prev,
+        {
+          peca_id: p.id,
+          nome: p.nome,
+          sku: p.sku,
+          quantidade: 1,
+          preco_unitario: Number(p.preco_venda ?? 0),
+        },
+      ];
+    });
+    setAddOpen(false);
+  }
+
+  const subtotal = itens.reduce((s, i) => s + i.preco_unitario * i.quantidade, 0);
+  const descNum = Math.min(subtotal, Math.max(0, Number(desconto) || 0));
+  const total = Math.max(0, subtotal - descNum);
+  const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+  async function salvar(e: React.FormEvent) {
+    e.preventDefault();
+    if (itens.length === 0) return toast.error("A venda precisa ter ao menos uma peça");
+    setSalvando(true);
+    try {
+      const res = await editarVendaPdv({
+        vendaOriginal: venda,
+        clienteId,
+        clienteNome,
+        formaPagamento,
+        desconto: descNum,
+        observacao,
+        itens,
+      });
+      onSaved(res.alertas);
+    } catch (err: any) {
+      toast.error(err.message ?? "Erro ao atualizar venda");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Editar venda #{String(venda.id).slice(0, 8).toUpperCase()}</DialogTitle>
+          <DialogDescription>
+            Ajuste cliente, pagamento, desconto ou peças. O estoque será recalculado automaticamente.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={salvar} className="space-y-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs">Cliente</Label>
+              <Popover open={clienteOpen} onOpenChange={setClienteOpen}>
+                <PopoverTrigger asChild>
+                  <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-xs text-primary">
+                    <User className="h-3 w-3 mr-1" /> Selecionar cadastrado
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="p-0 w-[min(90vw,20rem)]" align="end">
+                  <Command>
+                    <CommandInput placeholder="Buscar cliente..." />
+                    <CommandList>
+                      <CommandEmpty>Nenhum cliente encontrado.</CommandEmpty>
+                      <CommandGroup>
+                        <CommandItem
+                          value="__avulso__"
+                          onSelect={() => {
+                            setClienteId(null);
+                            setClienteNome("Consumidor final");
+                            setClienteOpen(false);
+                          }}
+                        >
+                          Consumidor final
+                        </CommandItem>
+                        {clientes.map((c) => (
+                          <CommandItem
+                            key={c.id}
+                            value={`${c.nome} ${c.whatsapp}`}
+                            onSelect={() => {
+                              setClienteId(c.id);
+                              setClienteNome(c.nome ?? "");
+                              setClienteOpen(false);
+                            }}
+                          >
+                            {c.nome} · {c.whatsapp}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            </div>
+            <Input
+              value={clienteNome}
+              onChange={(e) => {
+                setClienteId(null);
+                setClienteNome(e.target.value);
+              }}
+              placeholder="Consumidor final"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs">Forma de pagamento</Label>
+              <Select value={formaPagamento} onValueChange={setFormaPagamento}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {FORMAS_PAGAMENTO.map((fp) => (
+                    <SelectItem key={fp} value={fp}>{fp}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Desconto (R$)</Label>
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                value={desconto}
+                onChange={(e) => setDesconto(e.target.value)}
+                className="tabular-nums"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs">Peças da venda ({itens.length})</Label>
+              <Popover open={addOpen} onOpenChange={setAddOpen}>
+                <PopoverTrigger asChild>
+                  <Button type="button" size="sm" variant="outline" className="h-7 text-xs">
+                    <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar peça
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="p-0 w-[min(90vw,22rem)]" align="end">
+                  <Command>
+                    <CommandInput placeholder="Buscar peça por nome ou SKU..." />
+                    <CommandList>
+                      <CommandEmpty>Nenhuma peça disponível.</CommandEmpty>
+                      <CommandGroup>
+                        {pecas
+                          .filter((p) => maxPermitido(p.id) > (itens.find((i) => i.peca_id === p.id)?.quantidade ?? 0))
+                          .map((p) => (
+                            <CommandItem
+                              key={p.id}
+                              value={`${p.nome} ${p.sku ?? ""} ${p.codigo_barras ?? ""}`}
+                              onSelect={() => adicionarPeca(p)}
+                            >
+                              <div className="flex flex-col min-w-0 flex-1">
+                                <span className="truncate font-medium">{p.nome}</span>
+                                <span className="text-[11px] text-muted-foreground">
+                                  {brl(Number(p.preco_venda ?? 0))} · saldo {maxPermitido(p.id)} un
+                                </span>
+                              </div>
+                            </CommandItem>
+                          ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            {itens.length === 0 ? (
+              <p className="text-xs text-muted-foreground py-4 text-center border border-dashed border-border rounded-md">
+                Nenhuma peça selecionada. Adicione ao menos uma peça.
+              </p>
+            ) : (
+              <div className="divide-y divide-border rounded-lg border border-border overflow-hidden">
+                {itens.map((it) => (
+                  <div key={it.peca_id} className="p-2.5 flex items-center justify-between gap-2 bg-surface-subtle/40">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-medium truncate">{it.nome}</div>
+                      <div className="text-xs text-muted-foreground tabular-nums">
+                        {brl(it.preco_unitario)} un · máx {maxPermitido(it.peca_id)} un
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button type="button" size="icon" variant="outline" className="h-7 w-7" onClick={() => alterarQtd(it.peca_id, -1)}>
+                        <Minus className="h-3 w-3" />
+                      </Button>
+                      <span className="w-7 text-center text-sm font-mono font-semibold tabular-nums">{it.quantidade}</span>
+                      <Button type="button" size="icon" variant="outline" className="h-7 w-7" onClick={() => alterarQtd(it.peca_id, 1)}>
+                        <Plus className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                        onClick={() => setItens((prev) => prev.filter((x) => x.peca_id !== it.peca_id))}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label className="text-xs">Observação</Label>
+            <Input value={observacao} onChange={(e) => setObservacao(e.target.value)} placeholder="Opcional..." />
+          </div>
+
+          <div className="rounded-lg border border-border bg-surface-subtle p-3 flex items-center justify-between">
+            <span className="text-sm font-medium text-muted-foreground">Novo total</span>
+            <span className="text-xl font-bold text-primary tabular-nums" style={{ fontFamily: "Sora, sans-serif" }}>
+              {brl(total)}
+            </span>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose} disabled={salvando}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={salvando || itens.length === 0}>
+              {salvando ? "Salvando..." : "Salvar alterações"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
