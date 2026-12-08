@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell, Package, Menu, UserCog, Shield, CalendarCheck, Receipt } from "lucide-react";
+import { LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell, Package, Menu, UserCog, Shield, CalendarCheck, Receipt, ShoppingCart } from "lucide-react";
 import { PatioFlowLogo } from "@/components/PatioFlowLogo";
 import { ThemeToggle } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
@@ -68,6 +68,7 @@ function AuthedLayout() {
     if (pathname.startsWith("/dashboard")) return { title: isMecanico ? "Minhas OS" : "Painel do Pátio", group: "Operação" };
     if (pathname.startsWith("/clientes")) return { title: "Clientes & Veículos", group: "Operação" };
     if (pathname.startsWith("/estoque")) return { title: "Controle de Estoque", group: "Operação" };
+    if (pathname.startsWith("/pdv")) return { title: "PDV · Venda de Balcão", group: "Operação" };
     if (pathname.startsWith("/financeiro")) return { title: "Financeiro", group: "Gestão" };
     if (pathname.startsWith("/agendamentos")) return { title: "Agendamentos", group: "Gestão" };
     if (pathname.startsWith("/lembretes")) return { title: "Lembretes", group: "Gestão" };
@@ -141,6 +142,7 @@ function AuthedLayout() {
             {isOwnerLike && <NavItem to="/os/nova" icon={Plus} label="Nova OS" />}
             {isOwnerLike && <NavItem to="/clientes" icon={Users} label="Clientes" />}
             <NavItem to="/estoque" icon={Package} label="Estoque" badge={alertasCount} />
+            {isOwnerLike && <NavItem to="/pdv" icon={ShoppingCart} label="PDV" />}
             {isOwnerLike && (
               <>
                 <SidebarSectionLabel>Gestão</SidebarSectionLabel>

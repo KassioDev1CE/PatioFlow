@@ -36,6 +36,7 @@ import {
   PackageX,
   Plus,
   Search,
+  ShoppingCart,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -207,6 +208,9 @@ function Estoque() {
         </div>
         {!readOnly && (
           <div className="flex items-center gap-2 flex-wrap">
+            <Button asChild variant="outline" size="sm">
+              <Link to="/pdv"><ShoppingCart className="h-4 w-4 mr-1.5" /> Abrir PDV</Link>
+            </Button>
             <Button asChild variant="outline" size="sm">
               <Link to="/estoque/importar"><Upload className="h-4 w-4 mr-1.5" /> Importar CSV / NFe</Link>
             </Button>

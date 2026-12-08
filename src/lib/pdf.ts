@@ -464,6 +464,160 @@ export async function exportOsPdf(params: {
   doc.save(`OS-${String(os.veiculos?.placa ?? os.id.slice(0, 8)).toUpperCase()}.pdf`);
 }
 
+export function exportPdvReceiptPdf(params: {
+  venda: {
+    id: string;
+    cliente_nome: string;
+    forma_pagamento: string;
+    subtotal: number;
+    desconto: number;
+    total: number;
+    observacao?: string | null;
+    created_at: string;
+    itens: Array<{
+      nome_peca: string;
+      sku?: string | null;
+      quantidade: number;
+      preco_unitario: number;
+      subtotal: number;
+    }>;
+  };
+  oficinaInfo?: PdfOficinaInfo | null;
+}) {
+  const { venda, oficinaInfo } = params;
+  const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const W = doc.internal.pageSize.getWidth();
+  const H = doc.internal.pageSize.getHeight();
+  const M = 36;
+
+  const brl = (n: number) =>
+    new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(n ?? 0));
+  const nomeOficina = oficinaInfo?.nome?.trim() || "Oficina Mecânica";
+  const subOficina = [oficinaInfo?.cidade, oficinaInfo?.whatsapp].filter(Boolean).join(" · ");
+
+  // Cabeçalho
+  doc.setFillColor(...C.headerBg);
+  doc.rect(0, 0, W, 88, "F");
+  doc.setFillColor(...C.primary);
+  doc.rect(0, 85, W, 3, "F");
+
+  drawLogoMark(doc, M, 22, 38);
+
+  doc.setTextColor(148, 163, 184);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8);
+  doc.text("PATIOFLOW · COMPROVANTE DE VENDA PDV", M + 50, 32);
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.text(nomeOficina, M + 50, 50, { maxWidth: 270 });
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(203, 213, 225);
+  doc.text(subOficina || "Venda direta de peças no balcão", M + 50, 65);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10);
+  doc.setTextColor(255, 255, 255);
+  doc.text(`Venda #${String(venda.id).slice(0, 8).toUpperCase()}`, W - M, 44, { align: "right" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(148, 163, 184);
+  doc.text(new Date(venda.created_at).toLocaleString("pt-BR"), W - M, 59, { align: "right" });
+
+  let y = 108;
+  card(doc, M, y, W - M * 2, 64, "Dados da venda");
+  kv(doc, M + 14, y + 48, "Cliente", venda.cliente_nome || "Consumidor final", 220);
+  kv(doc, M + 250, y + 48, "Forma de pagamento", venda.forma_pagamento || "PIX", 140);
+  kv(doc, M + 405, y + 48, "Itens", String(venda.itens.reduce((s, i) => s + i.quantidade, 0)), 80);
+  y += 80;
+
+  sectionTitle(doc, M, y, "Peças vendidas");
+  y += 16;
+
+  doc.setFillColor(...C.zebra);
+  doc.setDrawColor(...C.border);
+  doc.roundedRect(M, y, W - M * 2, 24, 4, 4, "FD");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8);
+  doc.setTextColor(...C.sub);
+  doc.text("PEÇA / SKU", M + 12, y + 15);
+  doc.text("QTD", W - M - 185, y + 15, { align: "right" });
+  doc.text("UNITÁRIO", W - M - 105, y + 15, { align: "right" });
+  doc.text("SUBTOTAL", W - M - 12, y + 15, { align: "right" });
+  y += 24;
+
+  for (let idx = 0; idx < venda.itens.length; idx++) {
+    const it = venda.itens[idx];
+    if (y > H - 110) {
+      doc.addPage();
+      y = M;
+    }
+    if (idx % 2 === 1) {
+      doc.setFillColor(...C.bg);
+      doc.rect(M, y, W - M * 2, 24, "F");
+    }
+    doc.setDrawColor(...C.border);
+    doc.line(M, y + 24, W - M, y + 24);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9.5);
+    doc.setTextColor(...C.ink);
+    const label = it.sku ? `${it.nome_peca} (${it.sku})` : it.nome_peca;
+    doc.text(label, M + 12, y + 15, { maxWidth: W - M * 2 - 220 });
+    doc.text(String(it.quantidade), W - M - 185, y + 15, { align: "right" });
+    doc.text(brl(it.preco_unitario), W - M - 105, y + 15, { align: "right" });
+    doc.setFont("helvetica", "bold");
+    doc.text(brl(it.subtotal), W - M - 12, y + 15, { align: "right" });
+    y += 24;
+  }
+
+  y += 12;
+  const sumW = 240;
+  const sumX = W - M - sumW;
+  const sumH = venda.desconto > 0 ? 70 : 52;
+  doc.setFillColor(...C.primarySoft);
+  doc.setDrawColor(...C.primary);
+  doc.roundedRect(sumX, y, sumW, sumH, 6, 6, "FD");
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(...C.sub);
+  doc.text("Subtotal", sumX + 12, y + 17);
+  doc.text(brl(venda.subtotal), W - M - 12, y + 17, { align: "right" });
+
+  if (venda.desconto > 0) {
+    doc.text("Desconto", sumX + 12, y + 32);
+    doc.text(`- ${brl(venda.desconto)}`, W - M - 12, y + 32, { align: "right" });
+  }
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.setTextColor(...C.primary);
+  const totalY = venda.desconto > 0 ? y + 54 : y + 38;
+  doc.text("Total pago", sumX + 12, totalY);
+  doc.text(brl(venda.total), W - M - 12, totalY, { align: "right" });
+
+  if (venda.observacao) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.setTextColor(...C.sub);
+    doc.text(`Obs: ${venda.observacao}`, M, y + 18, { maxWidth: W - M * 2 - sumW - 16 });
+  }
+
+  doc.setDrawColor(...C.border);
+  doc.line(M, H - 32, W - M, H - 32);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(...C.sub);
+  doc.text(`PatioFlow · ${nomeOficina}`, M, H - 18);
+  doc.text("Comprovante sem valor fiscal", W - M, H - 18, { align: "right" });
+
+  doc.save(`PDV-${String(venda.id).slice(0, 8).toUpperCase()}.pdf`);
+}
+
 // ==================== Helpers ====================
 
 function drawLogoMark(doc: jsPDF, x: number, y: number, size: number) {
