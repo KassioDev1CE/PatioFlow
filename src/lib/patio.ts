@@ -53,7 +53,28 @@ export function isMissingBackendObject(err: any): boolean {
   );
 }
 
-/** Devolve quantidades de peças ao estoque e marca alertas como lidos se normalizar acima do mínimo. */
+/** Limpa alertas defasados quando uma peça volta a ter saldo positivo ou acima do mínimo. */
+export async function limparAlertasAposReposicao(
+  oficinaId: string,
+  pecaId: string,
+  novoEstoque: number,
+  estoqueMinimo?: number | null,
+): Promise<void> {
+  if (novoEstoque <= 0) return;
+  let query = supabase
+    .from("alertas_estoque")
+    .update({ lido: true })
+    .eq("oficina_id", oficinaId)
+    .eq("peca_id", pecaId)
+    .eq("lido", false);
+
+  if (novoEstoque <= Number(estoqueMinimo ?? 0)) {
+    query = query.eq("nivel", "zerado");
+  }
+  await query;
+}
+
+/** Devolve quantidades de peças ao estoque e marca alertas defasados como lidos. */
 export async function restaurarPecasNoEstoque(
   oficinaId: string,
   itens: Array<{ peca_id?: string | null; quantidade: number }>,
@@ -76,14 +97,7 @@ export async function restaurarPecasNoEstoque(
     p.estoque_atual = novo;
     const { error: updErr } = await supabase.from("pecas").update({ estoque_atual: novo }).eq("id", p.id);
     if (updErr) throw updErr;
-    if (novo > 0 && novo > Number(p.estoque_minimo ?? 0)) {
-      await supabase
-        .from("alertas_estoque")
-        .update({ lido: true })
-        .eq("oficina_id", oficinaId)
-        .eq("peca_id", p.id)
-        .eq("lido", false);
-    }
+    await limparAlertasAposReposicao(oficinaId, p.id, novo, p.estoque_minimo);
   }
 }
 

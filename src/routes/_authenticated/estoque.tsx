@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { deletePeca, getOficinaId } from "@/lib/patio";
+import { deletePeca, getOficinaId, limparAlertasAposReposicao } from "@/lib/patio";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -158,13 +158,17 @@ function Estoque() {
 
   async function ajustar(id: string, delta: number) {
     if (readOnly) return toast.error("Você não tem permissão para alterar o estoque");
-    const p = pecas.find((x: any) => x.id === id);
+    const p: any = pecas.find((x: any) => x.id === id);
     if (!p) return;
+    const novo = Math.max(0, Number(p.estoque_atual ?? 0) + delta);
     const { error } = await supabase
       .from("pecas")
-      .update({ estoque_atual: Math.max(0, (p as any).estoque_atual + delta) })
+      .update({ estoque_atual: novo })
       .eq("id", id);
     if (error) return toast.error(error.message);
+    if (delta > 0 && p.oficina_id) {
+      await limparAlertasAposReposicao(p.oficina_id, id, novo, p.estoque_minimo);
+    }
     qc.invalidateQueries({ queryKey: ["pecas"] });
     qc.invalidateQueries({ queryKey: ["alertas-estoque"] });
     qc.invalidateQueries({ queryKey: ["alertas-estoque-count"] });

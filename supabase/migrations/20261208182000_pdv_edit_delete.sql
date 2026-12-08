@@ -92,10 +92,16 @@ BEGIN
       WHERE id = v_item.peca_id AND oficina_id = v_oficina_id
       RETURNING estoque_atual, estoque_minimo INTO v_novo_estoque, v_minimo;
 
-      IF FOUND AND v_novo_estoque > 0 AND v_novo_estoque > COALESCE(v_minimo, 0) THEN
-        UPDATE public.alertas_estoque
-        SET lido = true
-        WHERE peca_id = v_item.peca_id AND oficina_id = v_oficina_id AND lido = false;
+      IF FOUND AND v_novo_estoque > 0 THEN
+        IF v_novo_estoque > COALESCE(v_minimo, 0) THEN
+          UPDATE public.alertas_estoque
+          SET lido = true
+          WHERE peca_id = v_item.peca_id AND oficina_id = v_oficina_id AND lido = false;
+        ELSE
+          UPDATE public.alertas_estoque
+          SET lido = true
+          WHERE peca_id = v_item.peca_id AND oficina_id = v_oficina_id AND nivel = 'zerado' AND lido = false;
+        END IF;
       END IF;
     END IF;
     v_devolvidas := v_devolvidas + COALESCE(v_item.quantidade, 0);
@@ -181,10 +187,16 @@ BEGIN
       WHERE id = v_old_item.peca_id AND oficina_id = v_oficina_id
       RETURNING estoque_atual, estoque_minimo INTO v_peca.estoque_atual, v_peca.estoque_minimo;
 
-      IF FOUND AND v_peca.estoque_atual > 0 AND v_peca.estoque_atual > COALESCE(v_peca.estoque_minimo, 0) THEN
-        UPDATE public.alertas_estoque
-        SET lido = true
-        WHERE peca_id = v_old_item.peca_id AND oficina_id = v_oficina_id AND lido = false;
+      IF FOUND AND v_peca.estoque_atual > 0 THEN
+        IF v_peca.estoque_atual > COALESCE(v_peca.estoque_minimo, 0) THEN
+          UPDATE public.alertas_estoque
+          SET lido = true
+          WHERE peca_id = v_old_item.peca_id AND oficina_id = v_oficina_id AND lido = false;
+        ELSE
+          UPDATE public.alertas_estoque
+          SET lido = true
+          WHERE peca_id = v_old_item.peca_id AND oficina_id = v_oficina_id AND nivel = 'zerado' AND lido = false;
+        END IF;
       END IF;
     END IF;
   END LOOP;
@@ -337,10 +349,16 @@ BEGIN
     WHERE id = v_item.peca_id AND oficina_id = v_oficina_id
     RETURNING estoque_atual, estoque_minimo INTO v_novo_estoque, v_minimo;
 
-    IF FOUND AND v_novo_estoque > 0 AND v_novo_estoque > COALESCE(v_minimo, 0) THEN
-      UPDATE public.alertas_estoque
-      SET lido = true
-      WHERE peca_id = v_item.peca_id AND oficina_id = v_oficina_id AND lido = false;
+    IF FOUND AND v_novo_estoque > 0 THEN
+      IF v_novo_estoque > COALESCE(v_minimo, 0) THEN
+        UPDATE public.alertas_estoque
+        SET lido = true
+        WHERE peca_id = v_item.peca_id AND oficina_id = v_oficina_id AND lido = false;
+      ELSE
+        UPDATE public.alertas_estoque
+        SET lido = true
+        WHERE peca_id = v_item.peca_id AND oficina_id = v_oficina_id AND nivel = 'zerado' AND lido = false;
+      END IF;
     END IF;
 
     v_devolvidas := v_devolvidas + COALESCE(v_item.quantidade, 1);
