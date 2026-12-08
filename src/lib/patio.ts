@@ -38,3 +38,29 @@ export async function uploadEvidence(file: File, subpath: string): Promise<strin
   const { data } = await supabase.storage.from("evidencias-oficina").createSignedUrl(path, 60 * 60 * 24 * 365);
   return data?.signedUrl ?? path;
 }
+
+/** Exclui uma OS verificando retorno real do banco (RLS). */
+export async function deleteOrdemServico(id: string): Promise<void> {
+  const { data, error } = await supabase
+    .from("ordens_servico")
+    .delete()
+    .eq("id", id)
+    .select("id");
+  if (error) throw error;
+  if (!data || data.length === 0) {
+    throw new Error("Sem permissão para excluir esta OS ou registro já removido.");
+  }
+}
+
+/** Exclui uma peça do estoque verificando retorno real do banco (RLS). */
+export async function deletePeca(id: string): Promise<void> {
+  const { data, error } = await supabase
+    .from("pecas")
+    .delete()
+    .eq("id", id)
+    .select("id");
+  if (error) throw error;
+  if (!data || data.length === 0) {
+    throw new Error("Sem permissão para excluir esta peça ou registro já removido.");
+  }
+}

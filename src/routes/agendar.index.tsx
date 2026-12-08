@@ -4,7 +4,8 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Wrench, Search, MapPin, ChevronRight } from "lucide-react";
+import { Search, MapPin, ChevronRight } from "lucide-react";
+import { PatioFlowLogo } from "@/components/PatioFlowLogo";
 
 export const Route = createFileRoute("/agendar/")({
   head: () => ({
@@ -31,10 +32,9 @@ function Diretorio() {
     <div className="min-h-screen bg-background">
       <header className="border-b border-border/60">
         <div className="max-w-2xl mx-auto px-4 py-4 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg text-primary-foreground" style={{ background: "var(--gradient-primary)" }}>
-            <Wrench className="h-4 w-4" />
-          </div>
-          <span className="font-bold text-lg" style={{ fontFamily: "Sora, sans-serif" }}>PatioFlow</span>
+          <Link to="/">
+            <PatioFlowLogo size="sm" />
+          </Link>
         </div>
       </header>
       <main className="max-w-2xl mx-auto px-4 py-8 space-y-6">

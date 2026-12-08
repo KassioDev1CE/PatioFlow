@@ -5,7 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MessageCircle, Check, Send } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MessageCircle, Check, Send, BellRing, Calendar, CheckCheck } from "lucide-react";
 import { waLink, msgLembrete } from "@/lib/messaging";
 import { toast } from "sonner";
 
@@ -32,10 +33,12 @@ function Lembretes() {
   const { data: lembretes = [] } = useQuery({
     queryKey: ["lembretes"],
     queryFn: async () =>
-      (await supabase
-        .from("lembretes")
-        .select("*, clientes(nome, whatsapp), veiculos(placa, modelo)")
-        .order("agendado_para", { ascending: true })).data ?? [],
+      (
+        await supabase
+          .from("lembretes")
+          .select("*, clientes(nome, whatsapp), veiculos(placa, modelo)")
+          .order("agendado_para", { ascending: true })
+      ).data ?? [],
   });
 
   const hoje = new Date().toISOString().slice(0, 10);
@@ -74,22 +77,23 @@ function Lembretes() {
   const Row = ({ l }: { l: any }) => {
     const link = waLink(l.clientes?.whatsapp, mensagemPara(l));
     return (
-      <div className="flex items-center justify-between gap-3 p-3 border border-border rounded-lg">
-        <div>
-          <div className="font-medium flex items-center gap-2">
-            {l.clientes?.nome} · {l.veiculos?.placa ?? "—"}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 border border-border/60 bg-background/35 rounded-xl">
+        <div className="min-w-0">
+          <div className="font-semibold flex items-center gap-2 flex-wrap">
+            <span>{l.clientes?.nome}</span>
+            <span className="font-mono text-sm text-primary">· {l.veiculos?.placa ?? "—"}</span>
             <Badge variant="outline" className="text-[10px]">{l.tipo}</Badge>
           </div>
-          <div className="text-sm text-muted-foreground">{l.mensagem}</div>
+          <div className="text-sm text-muted-foreground mt-0.5">{l.mensagem}</div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <Badge variant="outline">{l.agendado_para}</Badge>
           {!l.enviado && (
             <>
               <a href={link} target="_blank" rel="noopener noreferrer">
-                <Button size="sm" variant="outline"><MessageCircle className="h-4 w-4 mr-1" /> WhatsApp</Button>
+                <Button size="sm" variant="outline"><MessageCircle className="h-4 w-4 mr-1.5" /> WhatsApp</Button>
               </a>
-              <Button size="sm" onClick={() => marcarEnviado(l.id)}><Check className="h-4 w-4" /></Button>
+              <Button size="sm" onClick={() => marcarEnviado(l.id)} title="Marcar como enviado"><Check className="h-4 w-4" /></Button>
             </>
           )}
         </div>
@@ -98,43 +102,75 @@ function Lembretes() {
   };
 
   return (
-    <div className="p-6 max-w-5xl space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <h1 className="text-3xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>Lembretes</h1>
+    <div className="p-4 sm:p-8 max-w-5xl mx-auto space-y-6">
+      <div className="flex items-end justify-between flex-wrap gap-4">
+        <div>
+          <p className="text-xs uppercase tracking-widest text-muted-foreground/80 mb-1">Pós-venda preditivo</p>
+          <h1 className="text-3xl font-bold tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>Lembretes</h1>
+        </div>
         <Button size="sm" onClick={() => enviarLote(vencidos)} disabled={vencidos.length === 0}>
-          <Send className="h-4 w-4 mr-1" /> Enviar todos de hoje ({vencidos.length})
+          <Send className="h-4 w-4 mr-1.5" /> Enviar todos de hoje ({vencidos.length})
         </Button>
       </div>
 
-      <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0">
-          <CardTitle>Para hoje ({vencidos.length})</CardTitle>
-          {vencidos.length > 0 && (
-            <Button size="sm" variant="outline" onClick={() => enviarLote(vencidos)}>
-              <Send className="h-4 w-4 mr-1" /> Enviar em lote
-            </Button>
-          )}
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {vencidos.length === 0 && <p className="text-sm text-muted-foreground">Nada para hoje.</p>}
-          {vencidos.map((l: any) => <Row key={l.id} l={l} />)}
-        </CardContent>
-      </Card>
+      <Tabs defaultValue="hoje" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="hoje">
+            <BellRing className="h-4 w-4" />
+            <span>Para hoje</span>
+            <Badge variant={vencidos.length > 0 ? "default" : "secondary"} className="ml-0.5 rounded-full px-1.5 h-5 text-[11px]">
+              {vencidos.length}
+            </Badge>
+          </TabsTrigger>
+          <TabsTrigger value="agendados">
+            <Calendar className="h-4 w-4" />
+            <span>Agendados</span>
+            <Badge variant="secondary" className="ml-0.5 rounded-full px-1.5 h-5 text-[11px]">{futuros.length}</Badge>
+          </TabsTrigger>
+          <TabsTrigger value="enviados">
+            <CheckCheck className="h-4 w-4" />
+            <span>Enviados</span>
+            <Badge variant="secondary" className="ml-0.5 rounded-full px-1.5 h-5 text-[11px]">{enviados.length}</Badge>
+          </TabsTrigger>
+        </TabsList>
 
-      <Card>
-        <CardHeader><CardTitle>Agendados ({futuros.length})</CardTitle></CardHeader>
-        <CardContent className="space-y-2">
-          {futuros.length === 0 && <p className="text-sm text-muted-foreground">Sem agendamentos futuros.</p>}
-          {futuros.map((l: any) => <Row key={l.id} l={l} />)}
-        </CardContent>
-      </Card>
+        <TabsContent value="hoje">
+          <Card>
+            <CardHeader className="flex-row items-center justify-between space-y-0">
+              <CardTitle className="text-base">Lembretes para hoje</CardTitle>
+              {vencidos.length > 0 && (
+                <Button size="sm" variant="outline" onClick={() => enviarLote(vencidos)}>
+                  <Send className="h-4 w-4 mr-1.5" /> Enviar em lote
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent className="space-y-2.5">
+              {vencidos.length === 0 && <p className="text-sm text-muted-foreground">Nada para hoje.</p>}
+              {vencidos.map((l: any) => <Row key={l.id} l={l} />)}
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-      <Card>
-        <CardHeader><CardTitle>Enviados ({enviados.length})</CardTitle></CardHeader>
-        <CardContent className="space-y-2">
-          {enviados.map((l: any) => <Row key={l.id} l={l} />)}
-        </CardContent>
-      </Card>
+        <TabsContent value="agendados">
+          <Card>
+            <CardHeader><CardTitle className="text-base">Próximos retornos agendados</CardTitle></CardHeader>
+            <CardContent className="space-y-2.5">
+              {futuros.length === 0 && <p className="text-sm text-muted-foreground">Sem agendamentos futuros.</p>}
+              {futuros.map((l: any) => <Row key={l.id} l={l} />)}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="enviados">
+          <Card>
+            <CardHeader><CardTitle className="text-base">Histórico de envios</CardTitle></CardHeader>
+            <CardContent className="space-y-2.5">
+              {enviados.length === 0 && <p className="text-sm text-muted-foreground">Nenhum lembrete enviado ainda.</p>}
+              {enviados.map((l: any) => <Row key={l.id} l={l} />)}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

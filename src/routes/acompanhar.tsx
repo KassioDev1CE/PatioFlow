@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PatioFlowLogo } from "@/components/PatioFlowLogo";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { rastrearOS, assinarOrcamento, decidirItem } from "@/lib/tracking.functions";
@@ -58,12 +59,8 @@ function Acompanhar() {
     <div className="min-h-screen text-foreground">
       <header className="border-b border-border/40 backdrop-blur-md sticky top-0 z-40 bg-background/60">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 sm:px-6 py-4">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg text-primary-foreground shadow-lg"
-                 style={{ background: "var(--gradient-primary)" }}>
-              <Wrench className="h-5 w-5" />
-            </div>
-            <span className="text-lg font-semibold" style={{ fontFamily: "Sora, sans-serif" }}>PatioFlow</span>
+          <Link to="/">
+            <PatioFlowLogo size="sm" />
           </Link>
           <Link to="/auth"><Button variant="ghost" size="sm">Sou da oficina</Button></Link>
         </div>

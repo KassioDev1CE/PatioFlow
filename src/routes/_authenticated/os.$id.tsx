@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { OS_STATUSES, uploadEvidence, getOficinaId } from "@/lib/patio";
+import { OS_STATUSES, uploadEvidence, getOficinaId, deleteOrdemServico } from "@/lib/patio";
+import { VehiclePlate } from "@/components/VehiclePlate";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
@@ -10,9 +11,37 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { useState } from "react";
-import { Camera, ImagePlus, Sparkles, MessageCircle, FileDown, Clock, Check, Lock, Search } from "lucide-react";
+import {
+  Camera,
+  ImagePlus,
+  Sparkles,
+  MessageCircle,
+  FileDown,
+  Clock,
+  Check,
+  Lock,
+  Search,
+  Trash2,
+  ArrowLeft,
+  ClipboardList,
+  Wallet,
+  History,
+  GitBranch,
+  Wrench,
+} from "lucide-react";
 import { BarcodeScannerButton } from "@/components/BarcodeScanner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -36,9 +65,12 @@ export const Route = createFileRoute("/_authenticated/os/$id")({
 
 function OsDetail() {
   const { id } = Route.useParams();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const { data: me } = useSession();
   const podeAtribuir = me?.role === "owner" || me?.role === "atendente" || me?.role === "super_admin";
+  const canDelete = me?.role === "owner";
+  const [excluindoOs, setExcluindoOs] = useState(false);
 
   const { data: os } = useQuery({
     queryKey: ["os", id],
@@ -91,7 +123,7 @@ function OsDetail() {
     queryFn: async () => (await supabase.from("financeiro_receber").select("*").eq("os_id", id).maybeSingle()).data,
   });
 
-  if (!os) return <div className="p-4 sm:p-6">Carregando...</div>;
+  if (!os) return <div className="p-4 sm:p-8 text-muted-foreground">Carregando...</div>;
 
   async function updateStatus(status: string) {
     const { error } = await supabase.from("ordens_servico").update({ status }).eq("id", id);
@@ -99,6 +131,23 @@ function OsDetail() {
     toast.success("Status atualizado");
     qc.invalidateQueries({ queryKey: ["os", id] });
     qc.invalidateQueries({ queryKey: ["os-list"] });
+  }
+
+  async function handleDeleteOs() {
+    setExcluindoOs(true);
+    try {
+      await deleteOrdemServico(id);
+      toast.success(`OS ${os?.veiculos?.placa ?? ""} excluída`);
+      qc.invalidateQueries({ queryKey: ["os-list"] });
+      qc.invalidateQueries({ queryKey: ["financeiro-all"] });
+      qc.invalidateQueries({ queryKey: ["rel-os"] });
+      qc.invalidateQueries({ queryKey: ["rel-financeiro"] });
+      navigate({ to: "/dashboard", replace: true });
+    } catch (e: any) {
+      toast.error(e.message ?? "Falha ao excluir OS");
+    } finally {
+      setExcluindoOs(false);
+    }
   }
 
   const trackUrl = typeof window !== "undefined"
@@ -126,81 +175,169 @@ function OsDetail() {
   }
 
   const mecanicoAtual = (mecanicos as any[]).find((m) => m.user_id === (os as any).mecanico_id);
+  const totalAprovado = itens.filter((i: any) => i.status_item === "Aprovado").reduce((s: number, i: any) => s + Number(i.valor), 0);
 
   return (
-    <div className="p-4 sm:p-6 max-w-6xl">
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>
-            OS · {os.veiculos?.placa} <span className="text-sm text-muted-foreground align-middle">v{os.versao ?? 1}</span>
-          </h1>
-          <p className="text-muted-foreground">
-            {os.veiculos?.modelo} — {os.veiculos?.clientes?.nome} · {os.veiculos?.clientes?.whatsapp}
-          </p>
-          <p className="text-xs text-muted-foreground mt-1">
-            Mecânico: {mecanicoAtual?.profiles?.nome ?? <span className="italic">não atribuído</span>}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <Select value={(os as any).mecanico_id ?? "__none__"} onValueChange={atribuirMecanico} disabled={!podeAtribuir}>
-            <SelectTrigger className="w-48"><SelectValue placeholder="Atribuir mecânico" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__none__">Sem mecânico</SelectItem>
-              {(mecanicos as any[]).map((m) => (
-                <SelectItem key={m.user_id} value={m.user_id}>
-                  {m.profiles?.nome ?? "(sem nome)"}
-                </SelectItem>
-              ))}
-              {(mecanicos as any[]).length === 0 && (
-                <div className="px-2 py-2 text-xs text-muted-foreground">
-                  Nenhum mecânico cadastrado nesta oficina. Convide em <b>Equipe</b>.
-                </div>
-              )}
-            </SelectContent>
-          </Select>
-          <Button size="sm" variant="outline" onClick={() => exportOsPdf({ os, itens, fotos, financeiro })}>
-            <FileDown className="h-4 w-4 mr-1" /> PDF
+    <div className="p-4 sm:p-8 max-w-6xl mx-auto space-y-6">
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <Button asChild variant="ghost" size="sm" className="-ml-2 text-muted-foreground hover:text-foreground">
+            <Link to="/dashboard">
+              <ArrowLeft className="h-4 w-4 mr-1.5" /> Voltar ao Pátio
+            </Link>
           </Button>
-          <a href={waNotify} target="_blank" rel="noopener noreferrer" onClick={marcarWhatsappEnviado}>
-            <Button size="sm" variant="outline"><MessageCircle className="h-4 w-4 mr-1" /> Notificar cliente</Button>
-          </a>
-          {waEnv && (
-            <Badge variant="secondary" className="gap-1">
-              <Check className="h-3 w-3" /> WhatsApp {waEnv.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
-            </Badge>
+          {canDelete && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button size="sm" variant="destructive" className="gap-1.5">
+                  <Trash2 className="h-4 w-4" /> Excluir OS
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Excluir OS · {os.veiculos?.placa}?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Esta ação remove permanentemente a ordem de serviço de{" "}
+                    <strong>{os.veiculos?.clientes?.nome ?? "cliente"}</strong> ({os.veiculos?.modelo ?? "veículo"}),
+                    junto com fotos da vistoria, itens de orçamento, versões e cobranças vinculadas. Não é possível desfazer.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel disabled={excluindoOs}>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleDeleteOs}
+                    disabled={excluindoOs}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    {excluindoOs ? "Excluindo..." : "Confirmar exclusão"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           )}
-          <Badge>{os.status}</Badge>
-          {os.assinatura_url && <Badge variant="secondary">Assinado</Badge>}
-          <Select value={os.status} onValueChange={updateStatus}>
-            <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {OS_STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-            </SelectContent>
-          </Select>
         </div>
+
+        <Card className="p-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <VehiclePlate placa={os.veiculos?.placa} size="md" />
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>
+                  {os.veiculos?.modelo ?? "Ordem de Serviço"}{os.veiculos?.ano ? ` (${os.veiculos.ano})` : ""}
+                </h1>
+                <Badge variant="outline" className="font-mono text-xs">v{os.versao ?? 1}</Badge>
+                <Badge>{os.status}</Badge>
+                {os.assinatura_url && <Badge variant="secondary">Assinado</Badge>}
+                {waEnv && (
+                  <Badge variant="secondary" className="gap-1">
+                    <Check className="h-3 w-3" /> WhatsApp {waEnv.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                  </Badge>
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Cliente: <span className="text-foreground/90 font-medium">{os.veiculos?.clientes?.nome}</span> · {os.veiculos?.clientes?.whatsapp}
+              </p>
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                <Wrench className="h-3.5 w-3.5 text-primary" />
+                Mecânico responsável: <span className="text-foreground/90 font-medium">{mecanicoAtual?.profiles?.nome ?? "Não atribuído"}</span>
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <Select value={(os as any).mecanico_id ?? "__none__"} onValueChange={atribuirMecanico} disabled={!podeAtribuir}>
+                <SelectTrigger className="w-44 bg-background"><SelectValue placeholder="Atribuir mecânico" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Sem mecânico</SelectItem>
+                  {(mecanicos as any[]).map((m) => (
+                    <SelectItem key={m.user_id} value={m.user_id}>
+                      {m.profiles?.nome ?? "(sem nome)"}
+                    </SelectItem>
+                  ))}
+                  {(mecanicos as any[]).length === 0 && (
+                    <div className="px-2 py-2 text-xs text-muted-foreground">
+                      Nenhum mecânico cadastrado nesta oficina. Convide em <b>Equipe</b>.
+                    </div>
+                  )}
+                </SelectContent>
+              </Select>
+              <Select value={os.status} onValueChange={updateStatus}>
+                <SelectTrigger className="w-44 bg-background"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {OS_STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Button size="sm" variant="outline" onClick={() => exportOsPdf({ os, itens, fotos, financeiro })}>
+                <FileDown className="h-4 w-4 mr-1.5" /> PDF
+              </Button>
+              <a href={waNotify} target="_blank" rel="noopener noreferrer" onClick={marcarWhatsappEnviado}>
+                <Button size="sm" variant="outline"><MessageCircle className="h-4 w-4 mr-1.5" /> Notificar cliente</Button>
+              </a>
+            </div>
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-md border border-border bg-background/50 overflow-hidden">
+            <div className="px-3.5 py-2.5">
+              <div className="text-[11px] font-medium text-muted-foreground">Total aprovado</div>
+              <div className="text-lg font-bold tracking-tight tabular-nums mt-0.5" style={{ fontFamily: "Sora, sans-serif" }}>
+                R$ {totalAprovado.toFixed(2)}
+              </div>
+            </div>
+            <div className="px-3.5 py-2.5">
+              <div className="text-[11px] font-medium text-muted-foreground">Itens orçamento</div>
+              <div className="text-lg font-bold tracking-tight tabular-nums mt-0.5" style={{ fontFamily: "Sora, sans-serif" }}>{itens.length}</div>
+            </div>
+            <div className="px-3.5 py-2.5">
+              <div className="text-[11px] font-medium text-muted-foreground">Fotos vistoria</div>
+              <div className="text-lg font-bold tracking-tight tabular-nums mt-0.5" style={{ fontFamily: "Sora, sans-serif" }}>{fotos.length} / 4</div>
+            </div>
+            <div className="px-3.5 py-2.5">
+              <div className="text-[11px] font-medium text-muted-foreground">Pagamento</div>
+              <div className="text-lg font-bold tracking-tight truncate mt-0.5" style={{ fontFamily: "Sora, sans-serif" }}>
+                {financeiro?.status_pagamento ?? "Em aberto"}
+              </div>
+            </div>
+          </div>
+        </Card>
       </div>
 
-      <Tabs defaultValue="vistoria">
+      <Tabs defaultValue="vistoria" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="vistoria">Vistoria</TabsTrigger>
-          <TabsTrigger value="orcamento">Orçamento</TabsTrigger>
-          <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
-          <TabsTrigger value="timeline">Timeline</TabsTrigger>
-          <TabsTrigger value="versoes">Versões</TabsTrigger>
+          <TabsTrigger value="vistoria">
+            <Camera className="h-4 w-4" />
+            <span>Vistoria</span>
+            <Badge variant="secondary" className="ml-0.5 rounded-full px-1.5 h-5 text-[11px]">{fotos.length}</Badge>
+          </TabsTrigger>
+          <TabsTrigger value="orcamento">
+            <ClipboardList className="h-4 w-4" />
+            <span>Orçamento</span>
+            <Badge variant="secondary" className="ml-0.5 rounded-full px-1.5 h-5 text-[11px]">{itens.length}</Badge>
+          </TabsTrigger>
+          <TabsTrigger value="financeiro">
+            <Wallet className="h-4 w-4" />
+            <span>Financeiro</span>
+          </TabsTrigger>
+          <TabsTrigger value="timeline">
+            <History className="h-4 w-4" />
+            <span>Timeline</span>
+          </TabsTrigger>
+          <TabsTrigger value="versoes">
+            <GitBranch className="h-4 w-4" />
+            <span>Versões</span>
+          </TabsTrigger>
         </TabsList>
-        <TabsContent value="vistoria" className="mt-4">
+        <TabsContent value="vistoria">
           <VistoriaPanel osId={id} fotos={fotos} avarias={os.avarias_texto} sintomas={os.sintomas} />
         </TabsContent>
-        <TabsContent value="orcamento" className="mt-4">
+        <TabsContent value="orcamento">
           <OrcamentoPanel osId={id} itens={itens} os={os} />
         </TabsContent>
-        <TabsContent value="financeiro" className="mt-4">
+        <TabsContent value="financeiro">
           <FinanceiroPanel osId={id} itens={itens} financeiro={financeiro} os={os} />
         </TabsContent>
-        <TabsContent value="timeline" className="mt-4">
+        <TabsContent value="timeline">
           <TimelinePanel os={os} itens={itens} financeiro={financeiro} />
         </TabsContent>
-        <TabsContent value="versoes" className="mt-4">
+        <TabsContent value="versoes">
           <VersoesPanel osId={id} />
         </TabsContent>
       </Tabs>

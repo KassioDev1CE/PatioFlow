@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Wrench, Camera, Timer, ShieldCheck, ArrowRight, MessageCircle, Zap, TrendingUp, Lock, Users, CheckCircle2, DollarSign, Star, Clock, Phone, CalendarCheck, ChevronDown, Shield, Car, FileText, Bell } from "lucide-react";
+import { Camera, Timer, ShieldCheck, ArrowRight, MessageCircle, Zap, TrendingUp, Lock, Users, CheckCircle2, DollarSign, Star, CalendarCheck, ChevronDown, Car, PackageCheck, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PatioFlowLogo } from "@/components/PatioFlowLogo";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -25,20 +26,11 @@ const AGENDA_URL = "/agendar";
 function Landing() {
   return (
     <div className="min-h-screen text-foreground relative overflow-hidden">
-      <div className="absolute inset-0 -z-10 opacity-40 pointer-events-none" style={{
-        backgroundImage: "radial-gradient(600px 300px at 20% 10%, color-mix(in oklab, var(--color-primary) 25%, transparent), transparent 60%), radial-gradient(500px 300px at 90% 30%, color-mix(in oklab, var(--color-primary) 15%, transparent), transparent 60%)"
-      }} />
-
       {/* HEADER */}
-      <header className="border-b border-border/40 backdrop-blur-md sticky top-0 z-40 bg-background/60">
+      <header className="border-b border-border backdrop-blur-md sticky top-0 z-40 bg-background/85">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-3 gap-3">
-          <Link to="/" className="flex items-center gap-2.5 shrink-0">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl text-primary-foreground shadow-lg" style={{ background: "var(--gradient-primary)", boxShadow: "var(--shadow-elegant)" }}>
-              <Wrench className="h-5 w-5" />
-            </div>
-            <span className="text-xl font-bold tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>
-              PatioFlow
-            </span>
+          <Link to="/" className="shrink-0">
+            <PatioFlowLogo size="md" />
           </Link>
           <nav className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
             <Link to="/acompanhar">
@@ -180,19 +172,24 @@ function Landing() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              { emoji: "💸", title: "Cliente reclamou de dano que não foi você?", desc: "Vistoria fotográfica na entrada blinda sua oficina. Foto entra no sistema, não tem discussão.", color: "late" },
-              { emoji: "📉", title: "Orçamento fica dias sem resposta?", desc: "Cliente aprova pelo WhatsApp com 1 clique e assina digitalmente. Zero fricção, zero desculpa.", color: "warn" },
-              { emoji: "🔥", title: "Carro travado no pátio há semanas?", desc: "Semáforo do pátio mostra em vermelho o que está atrasado. Impossível esquecer um carro.", color: "late" },
-              { emoji: "🧾", title: "Estoque sumindo sem controle?", desc: "Toda peça usada baixa automaticamente. Alerta quando o estoque zera. Fim do 'sumiu misteriosamente'.", color: "warn" },
-              { emoji: "👥", title: "Não sabe quem fez o quê?", desc: "Auditoria completa: cada ação do mecânico e do atendente fica registrada, com data e hora.", color: "late" },
-              { emoji: "💰", title: "Inadimplência comendo o caixa?", desc: "Gestão de A Prazo com aprovação do dono, cobrança automática e relatório de recebíveis.", color: "late" },
-            ].map((d) => (
-              <div key={d.title} className="rounded-2xl border border-border/70 bg-card/60 p-6 backdrop-blur-md hover:border-primary/40 hover:-translate-y-1 transition-all duration-300 cursor-default">
-                <div className="text-3xl mb-4">{d.emoji}</div>
-                <div className="font-bold text-base leading-snug tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>{d.title}</div>
-                <p className="text-sm text-muted-foreground mt-2.5 leading-relaxed">{d.desc}</p>
-              </div>
-            ))}
+              { icon: Camera, title: "Cliente reclamou de dano que não foi você?", desc: "Vistoria fotográfica na entrada blinda sua oficina. Foto entra no sistema, não tem discussão.", tint: "text-status-late bg-status-late/10 border-status-late/25" },
+              { icon: MessageCircle, title: "Orçamento fica dias sem resposta?", desc: "Cliente aprova pelo WhatsApp com 1 clique e assina digitalmente. Zero fricção, zero desculpa.", tint: "text-status-warn bg-status-warn/10 border-status-warn/25" },
+              { icon: Timer, title: "Carro travado no pátio há semanas?", desc: "Semáforo do pátio mostra em vermelho o que está atrasado. Impossível esquecer um carro.", tint: "text-status-late bg-status-late/10 border-status-late/25" },
+              { icon: PackageCheck, title: "Estoque sumindo sem controle?", desc: "Toda peça usada baixa automaticamente. Alerta quando o estoque zera. Fim do 'sumiu misteriosamente'.", tint: "text-status-warn bg-status-warn/10 border-status-warn/25" },
+              { icon: Users, title: "Não sabe quem fez o quê?", desc: "Auditoria completa: cada ação do mecânico e do atendente fica registrada, com data e hora.", tint: "text-primary bg-primary/10 border-primary/25" },
+              { icon: ShieldAlert, title: "Inadimplência comendo o caixa?", desc: "Gestão de A Prazo com aprovação do dono, cobrança automática e relatório de recebíveis.", tint: "text-status-late bg-status-late/10 border-status-late/25" },
+            ].map((d) => {
+              const Icon = d.icon;
+              return (
+                <div key={d.title} className="rounded-lg border border-border bg-card p-6 hover:border-primary/40 transition-colors">
+                  <div className={`inline-flex h-10 w-10 items-center justify-center rounded-md border mb-4 ${d.tint}`}>
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div className="font-bold text-base leading-snug tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>{d.title}</div>
+                  <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{d.desc}</p>
+                </div>
+              );
+            })}
           </div>
         </section>
 
@@ -281,33 +278,28 @@ function Landing() {
         </section>
 
         {/* CTA FINAL */}
-        <section className="pb-20 text-center rounded-3xl border border-primary/30 p-12 sm:p-16 relative overflow-hidden" style={{ background: "linear-gradient(135deg, oklch(0.30 0.12 275) 0%, oklch(0.22 0.08 275) 100%)" }}>
-          <div className="absolute inset-0 opacity-15 pointer-events-none" style={{
-            backgroundImage: "radial-gradient(400px 200px at 30% 50%, white, transparent 70%), radial-gradient(300px 200px at 80% 20%, white, transparent 60%)"
-          }} />
+        <section className="pb-20 text-center rounded-2xl border border-border bg-card p-10 sm:p-14 relative overflow-hidden">
           <div className="relative">
-            <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl bg-white/10 mb-6">
-              <Zap className="h-7 w-7 text-primary-foreground" />
-            </div>
-            <h2 className="text-3xl sm:text-5xl font-black text-primary-foreground leading-tight tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>
+            <PatioFlowLogo size="lg" showText={false} className="mx-auto mb-6" />
+            <h2 className="text-3xl sm:text-5xl font-black text-foreground leading-tight tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>
               Cada dia sem PatioFlow<br />é dinheiro escorrendo pelo ralo.
             </h2>
-            <p className="mt-5 text-lg text-primary-foreground/85 max-w-xl mx-auto">
+            <p className="mt-5 text-lg text-muted-foreground max-w-xl mx-auto">
               5 minutos de setup. Sem compromisso. Veja funcionando no seu celular antes de decidir.
             </p>
             <div className="mt-10 flex flex-col sm:flex-row gap-3 justify-center">
               <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
-                <Button size="lg" variant="secondary" className="gap-2 h-14 px-10 text-base font-bold w-full shadow-2xl">
+                <Button size="lg" className="gap-2 h-14 px-10 text-base font-bold w-full shadow-lg">
                   <MessageCircle className="h-5 w-5" /> Falar no WhatsApp agora
                 </Button>
               </a>
               <Link to="/agendar" className="w-full sm:w-auto">
-                <Button size="lg" variant="outline" className="gap-2 h-14 px-8 text-base font-semibold w-full border-white/30 text-primary-foreground hover:bg-white/10">
+                <Button size="lg" variant="outline" className="gap-2 h-14 px-8 text-base font-semibold w-full">
                   <CalendarCheck className="h-5 w-5" /> Agendar Serviço
                 </Button>
               </Link>
             </div>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-primary-foreground/70">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
               <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-status-ok" /> Sem cartão de crédito</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-status-ok" /> Setup em 5 minutos</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-status-ok" /> Cancela quando quiser</span>

@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { Wrench, LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell, Package, Menu, UserCog, Shield, CalendarCheck, Receipt } from "lucide-react";
+import { LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell, Package, Menu, UserCog, Shield, CalendarCheck, Receipt } from "lucide-react";
+import { PatioFlowLogo } from "@/components/PatioFlowLogo";
 import { Button } from "@/components/ui/button";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -51,22 +52,47 @@ function AuthedLayout() {
     navigate({ to: "/auth", replace: true });
   }
 
+  const roleLabel =
+    role === "super_admin"
+      ? "Super Admin"
+      : role === "owner"
+        ? "Proprietário"
+        : role === "atendente"
+          ? "Atendente"
+          : "Mecânico";
+
+  const pageMeta = (() => {
+    if (pathname.startsWith("/os/nova")) return { title: "Nova Ordem de Serviço", group: "Operação" };
+    if (pathname.startsWith("/os/")) return { title: "Detalhes da OS", group: "Operação" };
+    if (pathname.startsWith("/dashboard")) return { title: isMecanico ? "Minhas OS" : "Painel do Pátio", group: "Operação" };
+    if (pathname.startsWith("/clientes")) return { title: "Clientes & Veículos", group: "Operação" };
+    if (pathname.startsWith("/estoque")) return { title: "Controle de Estoque", group: "Operação" };
+    if (pathname.startsWith("/financeiro")) return { title: "Financeiro", group: "Gestão" };
+    if (pathname.startsWith("/agendamentos")) return { title: "Agendamentos", group: "Gestão" };
+    if (pathname.startsWith("/lembretes")) return { title: "Lembretes", group: "Gestão" };
+    if (pathname.startsWith("/relatorios")) return { title: "Relatórios", group: "Gestão" };
+    if (pathname.startsWith("/equipe")) return { title: "Equipe", group: "Configurações" };
+    if (pathname.startsWith("/assinatura")) return { title: "Assinatura", group: "Configurações" };
+    if (pathname.startsWith("/admin")) return { title: "Administração", group: "Plataforma" };
+    return { title: "PatioFlow", group: "Sistema" };
+  })();
+
   const NavItem = ({ to, icon: Icon, label, badge }: { to: string; icon: any; label: string; badge?: number }) => {
     const active = pathname === to || pathname.startsWith(to + "/");
     return (
       <Link
         to={to}
-        className={`group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-150 ${
+        className={`group relative flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
           active
-            ? "bg-primary/15 text-foreground shadow-inner"
-            : "text-muted-foreground hover:text-foreground hover:bg-white/[0.04]"
+            ? "bg-white/[0.06] text-foreground"
+            : "text-muted-foreground hover:text-foreground hover:bg-white/[0.03]"
         }`}
       >
-        {active && <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-primary" />}
-        <Icon className={`h-[18px] w-[18px] transition-colors ${active ? "text-primary" : ""}`} />
-        <span className="flex-1">{label}</span>
+        {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r bg-primary" />}
+        <Icon className={`h-4 w-4 transition-colors ${active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"}`} />
+        <span className="flex-1 truncate">{label}</span>
         {badge ? (
-          <span className="ml-auto rounded-full bg-status-late text-white text-[10px] px-1.5 py-0.5 font-bold min-w-[20px] text-center leading-5">
+          <span className="ml-auto rounded-full bg-status-late text-white text-[10px] px-1.5 py-0.5 font-bold min-w-[20px] text-center leading-4 tabular-nums">
             {badge > 99 ? "99+" : badge}
           </span>
         ) : null}
@@ -75,38 +101,28 @@ function AuthedLayout() {
   };
 
   const SidebarSectionLabel = ({ children }: { children: React.ReactNode }) => (
-    <div className="px-3 pt-5 pb-1.5 text-[10px] uppercase tracking-[0.15em] text-muted-foreground/60 font-semibold">
+    <div className="px-3 pt-5 pb-1.5 text-[10px] uppercase tracking-[0.16em] text-muted-foreground/60 font-semibold">
       {children}
     </div>
   );
 
   const SidebarInner = (
     <>
-      <div className="p-5 border-b border-border/50">
-        <div className="flex items-center gap-2.5">
-          <div
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-primary-foreground shadow-lg shrink-0"
-            style={{ background: "var(--gradient-primary)", boxShadow: "var(--shadow-elegant)" }}
-          >
-            <Wrench className="h-4 w-4" />
-          </div>
-          <div className="flex flex-col leading-tight min-w-0">
-            <span className="text-base font-bold tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>
-              PatioFlow
-            </span>
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
-              {isSuperAdmin ? "Super Admin" : isMecanico ? "Área do mecânico" : "Gestão de pátio"}
-            </span>
-          </div>
-        </div>
+      <div className="px-4 py-4 border-b border-sidebar-border">
+        <Link to="/dashboard" className="block">
+          <PatioFlowLogo
+            size="md"
+            subtitle={isSuperAdmin ? "Super Admin" : isMecanico ? "Área do mecânico" : "Gestão de oficina"}
+          />
+        </Link>
         {me?.nome && (
-          <div className="mt-3 px-0.5 flex items-center gap-2">
-            <div className="h-7 w-7 rounded-full bg-primary/20 flex items-center justify-center text-primary text-xs font-bold shrink-0">
-              {me.nome.charAt(0)}
+          <div className="mt-4 px-2.5 py-2 rounded-md bg-white/[0.03] border border-border flex items-center gap-2.5">
+            <div className="h-7 w-7 rounded-md bg-primary/15 border border-primary/25 flex items-center justify-center text-primary text-xs font-bold shrink-0">
+              {me.nome.charAt(0).toUpperCase()}
             </div>
-            <div className="min-w-0">
-              <div className="text-sm font-medium text-foreground/90 truncate">{me.nome}</div>
-              <div className="text-[10px] text-muted-foreground capitalize">{role}</div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] font-medium text-foreground truncate">{me.nome}</div>
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">{roleLabel}</div>
             </div>
           </div>
         )}
@@ -133,8 +149,13 @@ function AuthedLayout() {
                 <NavItem to="/relatorios" icon={BarChart3} label="Relatórios" />
               </>
             )}
-            {role === "owner" && <NavItem to="/equipe" icon={UserCog} label="Equipe" />}
-            {role === "owner" && <NavItem to="/assinatura" icon={Receipt} label="Assinatura" badge={faturasPendentes} />}
+            {role === "owner" && (
+              <>
+                <SidebarSectionLabel>Oficina</SidebarSectionLabel>
+                <NavItem to="/equipe" icon={UserCog} label="Equipe" />
+                <NavItem to="/assinatura" icon={Receipt} label="Assinatura" badge={faturasPendentes} />
+              </>
+            )}
           </>
         )}
       </nav>
@@ -142,7 +163,7 @@ function AuthedLayout() {
         <Button
           variant="ghost"
           size="sm"
-          className="w-full justify-start gap-2 text-muted-foreground hover:text-foreground hover:bg-destructive/10 hover:text-destructive"
+          className="w-full justify-start gap-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
           onClick={signOut}
         >
           <LogOut className="h-4 w-4" /> Sair
@@ -154,12 +175,30 @@ function AuthedLayout() {
   return (
     <div className="min-h-screen flex w-full bg-background">
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex w-64 border-r border-border/60 flex-col backdrop-blur-xl shrink-0" style={{ background: "var(--gradient-surface)" }}>
+      <aside className="hidden md:flex w-64 border-r border-border/60 flex-col backdrop-blur-xl shrink-0 sticky top-0 h-screen" style={{ background: "var(--gradient-surface)" }}>
         {SidebarInner}
       </aside>
 
       {/* Main content area */}
       <div className="flex-1 flex flex-col min-w-0">
+        {/* Desktop top bar */}
+        <header className="hidden md:flex sticky top-0 z-20 items-center justify-between px-8 py-3 border-b border-border/50 bg-background/75 backdrop-blur-xl">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span className="uppercase tracking-widest text-muted-foreground/70">{pageMeta.group}</span>
+            <span>/</span>
+            <span className="font-medium text-foreground">{pageMeta.title}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            {isOwnerLike && !pathname.startsWith("/os/nova") && (
+              <Button asChild size="sm" className="shadow-sm">
+                <Link to="/os/nova">
+                  <Plus className="h-4 w-4 mr-1.5" /> Nova OS
+                </Link>
+              </Button>
+            )}
+          </div>
+        </header>
+
         {/* Mobile header */}
         <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 border-b border-border/60 bg-background/90 backdrop-blur-md">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -174,18 +213,17 @@ function AuthedLayout() {
           </Sheet>
 
           {/* Mobile logo */}
-          <div className="flex items-center gap-2">
-            <div
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-primary-foreground"
-              style={{ background: "var(--gradient-primary)" }}
-            >
-              <Wrench className="h-4 w-4" />
-            </div>
-            <span className="font-bold tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>PatioFlow</span>
-          </div>
+          <PatioFlowLogo size="sm" />
 
-          {/* Spacer to balance the menu button */}
-          <div className="h-10 w-10" />
+          {isOwnerLike ? (
+            <Button asChild size="icon" variant="outline" className="h-9 w-9">
+              <Link to="/os/nova" aria-label="Nova OS">
+                <Plus className="h-4 w-4" />
+              </Link>
+            </Button>
+          ) : (
+            <div className="h-9 w-9" />
+          )}
         </header>
 
         {/* Page content */}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 40" fill="none">
+  <rect x="2" y="2" width="36" height="36" rx="8" fill="#111622"/>
+  <rect x="2.75" y="2.75" width="34.5" height="34.5" rx="7.25" stroke="#2A3447" stroke-width="1.5"/>
+  <path d="M12 28V12H20.5C24.09 12 27 14.69 27 18C27 21.31 24.09 24 20.5 24H15.5" stroke="#F4F6FA" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20.5 28L25.5 24L29 28" stroke="#3B82F6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="20.5" cy="18" r="2.2" fill="#F59E0B"/>
+  <text x="48" y="26" fill="#F4F6FA" font-family="Sora, Manrope, system-ui, sans-serif" font-size="18" font-weight="700" letter-spacing="-0.02em">Patio<tspan fill="#3B82F6">Flow</tspan></text>
+</svg>

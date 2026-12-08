@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Wrench } from "lucide-react";
+import { PatioFlowLogo } from "@/components/PatioFlowLogo";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -100,17 +100,16 @@ function AuthPage() {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Wrench className="h-6 w-6" />
-          </div>
-          <CardTitle className="text-2xl" style={{ fontFamily: "Sora, sans-serif" }}>
-            PatioFlow
+        <CardHeader className="items-center text-center pb-4">
+          <PatioFlowLogo size="lg" showText={false} className="mb-2" />
+          <CardTitle className="text-2xl font-bold tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>
+            Patio<span className="text-primary">Flow</span>
           </CardTitle>
+          <p className="text-xs text-muted-foreground">Acesso ao painel operacional da oficina</p>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="signin">
-            <TabsList className="w-full">
+            <TabsList variant="pill" className="w-full">
               <TabsTrigger value="signin" className="flex-1">Entrar</TabsTrigger>
               <TabsTrigger value="signup" className="flex-1">Cadastrar</TabsTrigger>
             </TabsList>
