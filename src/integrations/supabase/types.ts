@@ -1218,6 +1218,20 @@ export type Database = {
         Args: { _aprovar: boolean; _financeiro_id: string }
         Returns: undefined
       }
+      editar_venda_pdv: {
+        Args: {
+          _cliente_id?: string
+          _cliente_nome?: string
+          _desconto?: number
+          _forma_pagamento?: string
+          _itens?: Json
+          _observacao?: string
+          _venda_id: string
+        }
+        Returns: Json
+      }
+      excluir_ordem_servico: { Args: { _os_id: string }; Returns: Json }
+      excluir_venda_pdv: { Args: { _venda_id: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
