@@ -36,6 +36,13 @@
       "when": 1796765096668,
       "tag": "0004_pdv_edit_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796765796097,
+      "tag": "0005_pdv_fix_zero_alerts",
+      "breakpoints": true
     }
   ]
 }
