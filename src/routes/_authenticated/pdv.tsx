@@ -36,6 +36,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   FileDown,
+  FileText,
   History,
   Minus,
   Package,
@@ -706,6 +707,11 @@ function PdvPage() {
                         >
                           <FileDown className="h-3.5 w-3.5 mr-1" /> PDF
                         </Button>
+                        <Button asChild type="button" size="sm" variant="outline">
+                          <Link to="/notas-fiscais" search={{ venda: v.id }}>
+                            <FileText className="h-3.5 w-3.5 mr-1" /> Emitir NF
+                          </Link>
+                        </Button>
                         <Button
                           type="button"
                           size="sm"
@@ -795,6 +801,13 @@ function PdvPage() {
                 onClick={() => exportPdvReceiptPdf({ venda: vendaConcluida.venda, oficinaInfo })}
               >
                 <FileDown className="h-4 w-4 mr-1.5" /> Baixar Comprovante PDF
+              </Button>
+            )}
+            {vendaConcluida && (
+              <Button asChild type="button" variant="outline">
+                <Link to="/notas-fiscais" search={{ venda: vendaConcluida.venda.id }}>
+                  <FileText className="h-4 w-4 mr-1.5" /> Emitir NF-e / NFC-e
+                </Link>
               </Button>
             )}
             <Button type="button" onClick={() => setVendaConcluida(null)}>

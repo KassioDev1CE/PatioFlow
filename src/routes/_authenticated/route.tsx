@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell, Package, Menu, UserCog, Shield, CalendarCheck, Receipt, ShoppingCart } from "lucide-react";
+import { LayoutDashboard, Users, Wallet, Plus, LogOut, BarChart3, Bell, Package, Menu, UserCog, Shield, CalendarCheck, Receipt, ShoppingCart, FileText, History } from "lucide-react";
 import { PatioFlowLogo } from "@/components/PatioFlowLogo";
 import { ThemeToggle } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
@@ -67,9 +67,11 @@ function AuthedLayout() {
     if (pathname.startsWith("/os/")) return { title: "Detalhes da OS", group: "Operação" };
     if (pathname.startsWith("/dashboard")) return { title: isMecanico ? "Minhas OS" : "Painel do Pátio", group: "Operação" };
     if (pathname.startsWith("/clientes")) return { title: "Clientes & Veículos", group: "Operação" };
+    if (pathname.startsWith("/prontuario")) return { title: "Prontuário de Veículos", group: "Operação" };
     if (pathname.startsWith("/estoque")) return { title: "Controle de Estoque", group: "Operação" };
     if (pathname.startsWith("/pdv")) return { title: "PDV · Venda de Balcão", group: "Operação" };
     if (pathname.startsWith("/financeiro")) return { title: "Financeiro", group: "Gestão" };
+    if (pathname.startsWith("/notas-fiscais")) return { title: "Notas Fiscais", group: "Gestão" };
     if (pathname.startsWith("/agendamentos")) return { title: "Agendamentos", group: "Gestão" };
     if (pathname.startsWith("/lembretes")) return { title: "Lembretes", group: "Gestão" };
     if (pathname.startsWith("/relatorios")) return { title: "Relatórios", group: "Gestão" };
@@ -141,12 +143,14 @@ function AuthedLayout() {
             <NavItem to="/dashboard" icon={LayoutDashboard} label={isMecanico ? "Minhas OS" : "Pátio"} />
             {isOwnerLike && <NavItem to="/os/nova" icon={Plus} label="Nova OS" />}
             {isOwnerLike && <NavItem to="/clientes" icon={Users} label="Clientes" />}
+            <NavItem to="/prontuario" icon={History} label="Prontuário" />
             <NavItem to="/estoque" icon={Package} label="Estoque" badge={alertasCount} />
             {isOwnerLike && <NavItem to="/pdv" icon={ShoppingCart} label="PDV" />}
             {isOwnerLike && (
               <>
                 <SidebarSectionLabel>Gestão</SidebarSectionLabel>
                 <NavItem to="/financeiro" icon={Wallet} label="Financeiro" />
+                <NavItem to="/notas-fiscais" icon={FileText} label="Notas Fiscais" />
                 <NavItem to="/agendamentos" icon={CalendarCheck} label="Agendamentos" />
                 <NavItem to="/lembretes" icon={Bell} label="Lembretes" />
                 <NavItem to="/relatorios" icon={BarChart3} label="Relatórios" />

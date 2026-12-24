@@ -1,0 +1,14 @@
+{
+  "name": "patioflow/nfe-service",
+  "description": "Microserviço PHP usando nfephp-org/sped-nfe para assinatura digital A1 e transmissão SEFAZ do PatioFlow",
+  "type": "project",
+  "require": {
+    "php": "^8.1",
+    "ext-soap": "*",
+    "ext-openssl": "*",
+    "ext-dom": "*",
+    "ext-xml": "*",
+    "ext-curl": "*",
+    "nfephp-org/sped-nfe": "^5.1"
+  }
+}

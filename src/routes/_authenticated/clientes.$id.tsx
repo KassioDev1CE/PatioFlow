@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { useState } from "react";
-import { Paperclip, Upload, ExternalLink, Trash2, Car, FolderOpen } from "lucide-react";
+import { Paperclip, Upload, ExternalLink, Trash2, Car, FolderOpen, History } from "lucide-react";
 import { getOficinaId } from "@/lib/patio";
 import { VehiclePlate } from "@/components/VehiclePlate";
 
@@ -108,9 +108,16 @@ function ClienteDetail() {
           {veiculos.length === 0 && <p className="text-sm text-muted-foreground">Nenhum veículo.</p>}
           {veiculos.map((v: any) => (
             <div key={v.id} className="border border-border rounded-lg p-3.5 bg-surface-subtle/50">
-              <div className="flex items-center gap-2.5">
-                <VehiclePlate placa={v.placa} />
-                <span className="font-medium text-sm">{v.modelo} {v.ano ? `(${v.ano})` : ""}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <VehiclePlate placa={v.placa} />
+                  <span className="font-medium text-sm">{v.modelo} {v.ano ? `(${v.ano})` : ""}</span>
+                </div>
+                <Button asChild size="sm" variant="outline" className="h-7 text-xs gap-1">
+                  <Link to="/prontuario/$placa" params={{ placa: String(v.placa).toUpperCase().replace(/[^A-Z0-9]/g, "") }}>
+                    <History className="h-3.5 w-3.5" /> Prontuário
+                  </Link>
+                </Button>
               </div>
               {(v.ordens_servico ?? []).length === 0 ? (
                 <p className="text-xs text-muted-foreground mt-1">Sem OS registradas.</p>

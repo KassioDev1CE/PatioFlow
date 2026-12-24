@@ -42,6 +42,18 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    const msg = String(error?.message ?? "");
+    if (
+      typeof window !== "undefined" &&
+      (msg.includes("Failed to fetch dynamically imported module") || msg.includes("Importing a module script failed"))
+    ) {
+      const key = "patioflow-chunk-reload";
+      const last = Number(window.sessionStorage.getItem(key) || "0");
+      if (Date.now() - last > 10_000) {
+        window.sessionStorage.setItem(key, String(Date.now()));
+        window.location.reload();
+      }
+    }
   }, [error]);
 
   return (

@@ -30,6 +30,7 @@ import {
   Sparkles,
   MessageCircle,
   FileDown,
+  FileText,
   Clock,
   Check,
   Lock,
@@ -299,6 +300,18 @@ function OsDetail() {
               >
                 <FileDown className="h-4 w-4 mr-1.5" /> PDF
               </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/notas-fiscais" search={{ os: os.id }}>
+                  <FileText className="h-4 w-4 mr-1.5" /> Emitir NF
+                </Link>
+              </Button>
+              {os.veiculos?.placa && (
+                <Button asChild size="sm" variant="outline">
+                  <Link to="/prontuario/$placa" params={{ placa: String(os.veiculos.placa).toUpperCase().replace(/[^A-Z0-9]/g, "") }}>
+                    <History className="h-4 w-4 mr-1.5" /> Prontuário
+                  </Link>
+                </Button>
+              )}
               <a href={waNotify} target="_blank" rel="noopener noreferrer" onClick={marcarWhatsappEnviado}>
                 <Button size="sm" variant="outline"><MessageCircle className="h-4 w-4 mr-1.5" /> Notificar cliente</Button>
               </a>
