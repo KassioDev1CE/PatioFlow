@@ -466,6 +466,216 @@ export type Database = {
           },
         ]
       }
+      notas_fiscais: {
+        Row: {
+          ambiente: string
+          chave_acesso: string
+          created_at: string
+          cstat: string | null
+          desconto: number
+          destinatario_json: NonNullable<Json>
+          emitente_json: NonNullable<Json>
+          emitido_por: string | null
+          forma_pagamento_sefaz: string
+          id: string
+          itens_json: NonNullable<Json>
+          justificativa_cancelamento: string | null
+          modelo: string
+          motivo_status: string | null
+          natureza_operacao: string
+          numero: number
+          observacao: string | null
+          oficina_id: string
+          origem_id: string | null
+          origem_tipo: string
+          protocolo: string | null
+          serie: number
+          status: string
+          subtotal: number
+          total: number
+          updated_at: string
+          xml_autorizado: string | null
+          xml_conteudo: string
+        }
+        ComputedFields: never
+        Insert: {
+          ambiente?: string
+          chave_acesso: string
+          created_at?: string
+          cstat?: string | null
+          desconto?: number
+          destinatario_json?: NonNullable<Json>
+          emitente_json?: NonNullable<Json>
+          emitido_por?: string | null
+          forma_pagamento_sefaz?: string
+          id?: string
+          itens_json?: NonNullable<Json>
+          justificativa_cancelamento?: string | null
+          modelo?: string
+          motivo_status?: string | null
+          natureza_operacao?: string
+          numero?: number
+          observacao?: string | null
+          oficina_id: string
+          origem_id?: string | null
+          origem_tipo?: string
+          protocolo?: string | null
+          serie?: number
+          status?: string
+          subtotal?: number
+          total?: number
+          updated_at?: string
+          xml_autorizado?: string | null
+          xml_conteudo: string
+        }
+        Update: {
+          ambiente?: string
+          chave_acesso?: string
+          created_at?: string
+          cstat?: string | null
+          desconto?: number
+          destinatario_json?: NonNullable<Json>
+          emitente_json?: NonNullable<Json>
+          emitido_por?: string | null
+          forma_pagamento_sefaz?: string
+          id?: string
+          itens_json?: NonNullable<Json>
+          justificativa_cancelamento?: string | null
+          modelo?: string
+          motivo_status?: string | null
+          natureza_operacao?: string
+          numero?: number
+          observacao?: string | null
+          oficina_id?: string
+          origem_id?: string | null
+          origem_tipo?: string
+          protocolo?: string | null
+          serie?: number
+          status?: string
+          subtotal?: number
+          total?: number
+          updated_at?: string
+          xml_autorizado?: string | null
+          xml_conteudo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notas_fiscais_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      oficina_fiscal_config: {
+        Row: {
+          ambiente: string
+          bairro: string
+          cep: string
+          cfop_padrao: string
+          cnpj: string
+          codigo_municipio_ibge: string
+          codigo_uf_ibge: string
+          complemento: string | null
+          csc_id: string | null
+          csosn_padrao: string
+          cst_padrao: string
+          id: string
+          inscricao_estadual: string | null
+          inscricao_municipal: string | null
+          logradouro: string
+          municipio: string
+          natureza_operacao_padrao: string
+          ncm_padrao: string
+          nome_fantasia: string | null
+          numero: string
+          oficina_id: string
+          proximo_numero_nfce: number
+          proximo_numero_nfe: number
+          razao_social: string
+          regime_tributario: number
+          serie_nfce: number
+          serie_nfe: number
+          telefone: string | null
+          uf: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ambiente?: string
+          bairro?: string
+          cep?: string
+          cfop_padrao?: string
+          cnpj?: string
+          codigo_municipio_ibge?: string
+          codigo_uf_ibge?: string
+          complemento?: string | null
+          csc_id?: string | null
+          csosn_padrao?: string
+          cst_padrao?: string
+          id?: string
+          inscricao_estadual?: string | null
+          inscricao_municipal?: string | null
+          logradouro?: string
+          municipio?: string
+          natureza_operacao_padrao?: string
+          ncm_padrao?: string
+          nome_fantasia?: string | null
+          numero?: string
+          oficina_id: string
+          proximo_numero_nfce?: number
+          proximo_numero_nfe?: number
+          razao_social?: string
+          regime_tributario?: number
+          serie_nfce?: number
+          serie_nfe?: number
+          telefone?: string | null
+          uf?: string
+          updated_at?: string
+        }
+        Update: {
+          ambiente?: string
+          bairro?: string
+          cep?: string
+          cfop_padrao?: string
+          cnpj?: string
+          codigo_municipio_ibge?: string
+          codigo_uf_ibge?: string
+          complemento?: string | null
+          csc_id?: string | null
+          csosn_padrao?: string
+          cst_padrao?: string
+          id?: string
+          inscricao_estadual?: string | null
+          inscricao_municipal?: string | null
+          logradouro?: string
+          municipio?: string
+          natureza_operacao_padrao?: string
+          ncm_padrao?: string
+          nome_fantasia?: string | null
+          numero?: string
+          oficina_id?: string
+          proximo_numero_nfce?: number
+          proximo_numero_nfe?: number
+          razao_social?: string
+          regime_tributario?: number
+          serie_nfce?: number
+          serie_nfe?: number
+          telefone?: string | null
+          uf?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "oficina_fiscal_config_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: true
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       oficinas: {
         Row: {
           agenda_abertura: string
@@ -528,10 +738,13 @@ export type Database = {
           assinatura_vistoria_url: string | null
           atualizado_por: string | null
           avarias_texto: string | null
+          cliente_id_na_epoca: string | null
+          cliente_nome_na_epoca: string | null
           created_at: string
           id: string
           mecanico_id: string | null
           oficina_id: string
+          quilometragem_os: number | null
           resumo_ia: string | null
           sintomas: string | null
           status: string
@@ -548,10 +761,13 @@ export type Database = {
           assinatura_vistoria_url?: string | null
           atualizado_por?: string | null
           avarias_texto?: string | null
+          cliente_id_na_epoca?: string | null
+          cliente_nome_na_epoca?: string | null
           created_at?: string
           id?: string
           mecanico_id?: string | null
           oficina_id: string
+          quilometragem_os?: number | null
           resumo_ia?: string | null
           sintomas?: string | null
           status?: string
@@ -567,10 +783,13 @@ export type Database = {
           assinatura_vistoria_url?: string | null
           atualizado_por?: string | null
           avarias_texto?: string | null
+          cliente_id_na_epoca?: string | null
+          cliente_nome_na_epoca?: string | null
           created_at?: string
           id?: string
           mecanico_id?: string | null
           oficina_id?: string
+          quilometragem_os?: number | null
           resumo_ia?: string | null
           sintomas?: string | null
           status?: string
@@ -581,6 +800,13 @@ export type Database = {
           whatsapp_enviado_em?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "ordens_servico_cliente_id_na_epoca_fkey"
+            columns: ["cliente_id_na_epoca"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "ordens_servico_oficina_id_fkey"
             columns: ["oficina_id"]
@@ -853,12 +1079,89 @@ export type Database = {
           },
         ]
       }
+      veiculo_proprietarios_historico: {
+        Row: {
+          cliente_anterior_id: string | null
+          cliente_anterior_nome: string | null
+          cliente_novo_id: string | null
+          cliente_novo_nome: string
+          created_at: string
+          id: string
+          observacao: string | null
+          oficina_id: string
+          placa: string
+          quilometragem_transferencia: number | null
+          registrado_por: string | null
+          veiculo_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cliente_anterior_id?: string | null
+          cliente_anterior_nome?: string | null
+          cliente_novo_id?: string | null
+          cliente_novo_nome: string
+          created_at?: string
+          id?: string
+          observacao?: string | null
+          oficina_id: string
+          placa: string
+          quilometragem_transferencia?: number | null
+          registrado_por?: string | null
+          veiculo_id?: string | null
+        }
+        Update: {
+          cliente_anterior_id?: string | null
+          cliente_anterior_nome?: string | null
+          cliente_novo_id?: string | null
+          cliente_novo_nome?: string
+          created_at?: string
+          id?: string
+          observacao?: string | null
+          oficina_id?: string
+          placa?: string
+          quilometragem_transferencia?: number | null
+          registrado_por?: string | null
+          veiculo_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "veiculo_proprietarios_historico_cliente_anterior_id_fkey"
+            columns: ["cliente_anterior_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "veiculo_proprietarios_historico_cliente_novo_id_fkey"
+            columns: ["cliente_novo_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "veiculo_proprietarios_historico_oficina_id_fkey"
+            columns: ["oficina_id"]
+            isOneToOne: false
+            referencedRelation: "oficinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "veiculo_proprietarios_historico_veiculo_id_fkey"
+            columns: ["veiculo_id"]
+            isOneToOne: false
+            referencedRelation: "veiculos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       veiculos: {
         Row: {
           ano: number | null
           cliente_id: string
+          cor: string | null
           created_at: string
           id: string
+          marca: string | null
           modelo: string
           oficina_id: string
           placa: string
@@ -868,8 +1171,10 @@ export type Database = {
         Insert: {
           ano?: number | null
           cliente_id: string
+          cor?: string | null
           created_at?: string
           id?: string
+          marca?: string | null
           modelo: string
           oficina_id: string
           placa: string
@@ -878,8 +1183,10 @@ export type Database = {
         Update: {
           ano?: number | null
           cliente_id?: string
+          cor?: string | null
           created_at?: string
           id?: string
+          marca?: string | null
           modelo?: string
           oficina_id?: string
           placa?: string

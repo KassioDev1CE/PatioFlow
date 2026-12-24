@@ -79,14 +79,16 @@ import { listarVendasPdv } from "@/lib/pdv";
 
 export const Route = createFileRoute("/_authenticated/notas-fiscais")({
   validateSearch: (search: Record<string, unknown>) => ({
-    os: typeof search.os === "string" ? search.os : undefined,
-    venda: typeof search.venda === "string" ? search.venda : undefined,
+    ...(typeof search["os"] === "string" ? { os: search["os"] } : {}),
+    ...(typeof search["venda"] === "string" ? { venda: search["venda"] } : {}),
   }),
   head: () => ({
     meta: [
       { name: "description", content: "Emissão e gestão de NF-e e NFC-e integrada ao nfephp-org/sped-nfe." },
       { property: "og:title", content: "Notas Fiscais — PatioFlow" },
       { property: "og:description", content: "Gere XML 4.00, DANFE em PDF e transmita notas fiscais via sped-nfe." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Notas Fiscais — PatioFlow" },
     ],
   }),

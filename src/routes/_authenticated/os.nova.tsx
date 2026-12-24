@@ -51,7 +51,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/os/nova")({
   validateSearch: (search: Record<string, unknown>) => ({
-    placa: typeof search.placa === "string" ? search.placa : undefined,
+    ...(typeof search["placa"] === "string" ? { placa: search["placa"] } : {}),
   }),
   head: () => ({
     meta: [

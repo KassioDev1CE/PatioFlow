@@ -24,6 +24,8 @@ export const Route = createFileRoute("/_authenticated/prontuario/$placa")({
       { name: "description", content: "Prontuário completo do veículo vinculado à placa." },
       { property: "og:title", content: "Prontuário do Veículo — PatioFlow" },
       { property: "og:description", content: "Histórico de serviços, peças trocadas, quilometragem e donos anteriores." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Prontuário do Veículo — PatioFlow" },
     ],
   }),
@@ -56,7 +58,7 @@ function ProntuarioDetalhePage() {
         </Button>
         <Card>
           <CardContent className="py-12 text-center space-y-4">
-            <VehiclePlate placa={placa} size="lg" className="mx-auto" />
+            <VehiclePlate placa={placa} size="md" className="mx-auto" />
             <div className="space-y-1">
               <h1 className="text-xl font-bold" style={{ fontFamily: "Sora, sans-serif" }}>
                 Veículo ainda sem ficha nesta oficina
@@ -88,7 +90,7 @@ function ProntuarioDetalhePage() {
             </Link>
           </Button>
           <div className="flex flex-wrap items-center gap-3 mt-1">
-            <VehiclePlate placa={pront.placa} size="lg" />
+            <VehiclePlate placa={pront.placa} size="md" />
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ fontFamily: "Sora, sans-serif" }}>
                 {[v.marca, v.modelo].filter(Boolean).join(" ") || "Veículo"}

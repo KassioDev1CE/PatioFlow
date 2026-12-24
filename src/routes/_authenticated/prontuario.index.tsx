@@ -15,6 +15,8 @@ export const Route = createFileRoute("/_authenticated/prontuario/")({
       { name: "description", content: "Prontuário completo de veículos por placa na oficina." },
       { property: "og:title", content: "Prontuário de Veículos — PatioFlow" },
       { property: "og:description", content: "Consulte o histórico de serviços, peças trocadas e proprietários por placa." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Prontuário — PatioFlow" },
     ],
   }),
