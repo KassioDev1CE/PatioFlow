@@ -240,7 +240,7 @@ export async function exportDanfePdf(nota: NotaFiscalRecord): Promise<void> {
   doc.setTextColor(...muted);
   doc.text("CHAVE DE ACESSO", bx, y + 48);
   doc.setFont("courier", "bold");
-  doc.setFontSize(7);
+  doc.setFontSize(5.5);
   doc.setTextColor(15, 23, 42);
   doc.text(formatChaveAcesso(nota.chave_acesso), bx, y + 58, { maxWidth: col3W - 16 });
   doc.setFont("helvetica", "normal");
@@ -274,10 +274,7 @@ export async function exportDanfePdf(nota: NotaFiscalRecord): Promise<void> {
   y += 32;
 
   // Destinatário
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7);
-  doc.setTextColor(15, 23, 42);
-  doc.text("DESTINATÁRIO / REMETENTE", M, y - 3);
+  sectionHeading(doc, M, y, "DESTINATÁRIO / REMETENTE", 128);
   const wName = (W - M * 2) * 0.56;
   const wDoc = (W - M * 2) * 0.24;
   const wDate = (W - M * 2) * 0.20;
@@ -315,10 +312,7 @@ export async function exportDanfePdf(nota: NotaFiscalRecord): Promise<void> {
   y += 32;
 
   // Totais
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7);
-  doc.setTextColor(15, 23, 42);
-  doc.text("CÁLCULO DO IMPOSTO / TOTAIS", M, y - 3);
+  sectionHeading(doc, M, y, "CÁLCULO DO IMPOSTO / TOTAIS", 142);
   const tw = (W - M * 2) / 4;
   doc.rect(M, y, tw, 24);
   doc.rect(M + tw, y, tw, 24);
@@ -331,10 +325,7 @@ export async function exportDanfePdf(nota: NotaFiscalRecord): Promise<void> {
   y += 34;
 
   // Itens da NF-e
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7);
-  doc.setTextColor(15, 23, 42);
-  doc.text("DADOS DOS PRODUTOS / SERVIÇOS", M, y - 3);
+  sectionHeading(doc, M, y, "DADOS DOS PRODUTOS / SERVIÇOS", 157);
 
   doc.setFillColor(241, 245, 249);
   doc.rect(M, y, W - M * 2, 18, "FD");
@@ -375,10 +366,7 @@ export async function exportDanfePdf(nota: NotaFiscalRecord): Promise<void> {
   }
 
   y += 16;
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7);
-  doc.setTextColor(15, 23, 42);
-  doc.text("DADOS ADICIONAIS / INFORMAÇÕES COMPLEMENTARES", M, y - 3);
+  sectionHeading(doc, M, y, "DADOS ADICIONAIS / INFORMAÇÕES COMPLEMENTARES", 216);
   doc.rect(M, y, W - M * 2, 54);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7);
@@ -406,6 +394,15 @@ export async function exportDanfePdf(nota: NotaFiscalRecord): Promise<void> {
   doc.text("Integração nfephp-org/sped-nfe", W - M, H - 16, { align: "right" });
 
   doc.save(`DANFE-NFe-${nota.numero}.pdf`);
+}
+
+function sectionHeading(doc: jsPDF, x: number, y: number, label: string, width: number) {
+  doc.setFillColor(255, 255, 255);
+  doc.rect(x + 2, y - 9, width, 11, "F");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7);
+  doc.setTextColor(15, 23, 42);
+  doc.text(label, x + 4, y - 2);
 }
 
 function field(doc: jsPDF, x: number, y: number, label: string, value: string) {
