@@ -22,6 +22,7 @@ import { Route as AuthenticatedEquipeRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedEstoqueRouteImport } from './routes/_authenticated/estoque'
 import { Route as AuthenticatedFinanceiroRouteImport } from './routes/_authenticated/financeiro'
 import { Route as AuthenticatedLembretesRouteImport } from './routes/_authenticated/lembretes'
+import { Route as AuthenticatedNotasFiscaisRouteImport } from './routes/_authenticated/notas-fiscais'
 import { Route as AuthenticatedPdvRouteImport } from './routes/_authenticated/pdv'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
@@ -36,6 +37,8 @@ import { Route as AuthenticatedClientesIdRouteImport } from './routes/_authentic
 import { Route as AuthenticatedEstoqueImportarRouteImport } from './routes/_authenticated/estoque_.importar'
 import { Route as AuthenticatedOsIdRouteImport } from './routes/_authenticated/os.$id'
 import { Route as AuthenticatedOsNovaRouteImport } from './routes/_authenticated/os.nova'
+import { Route as AuthenticatedProntuarioIndexRouteImport } from './routes/_authenticated/prontuario.index'
+import { Route as AuthenticatedProntuarioPlacaRouteImport } from './routes/_authenticated/prontuario.$placa'
 import { Route as AuthenticatedClientesIdAnexosRouteImport } from './routes/_authenticated/clientes.$id.anexos'
 
 const IndexRoute = IndexRouteImport.update({
@@ -103,6 +106,12 @@ const AuthenticatedLembretesRoute = AuthenticatedLembretesRouteImport.update({
   path: '/lembretes',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedNotasFiscaisRoute =
+  AuthenticatedNotasFiscaisRouteImport.update({
+    id: '/notas-fiscais',
+    path: '/notas-fiscais',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPdvRoute = AuthenticatedPdvRouteImport.update({
   id: '/pdv',
   path: '/pdv',
@@ -174,6 +183,18 @@ const AuthenticatedOsNovaRoute = AuthenticatedOsNovaRouteImport.update({
   path: '/os/nova',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedProntuarioIndexRoute =
+  AuthenticatedProntuarioIndexRouteImport.update({
+    id: '/prontuario/',
+    path: '/prontuario/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedProntuarioPlacaRoute =
+  AuthenticatedProntuarioPlacaRouteImport.update({
+    id: '/prontuario/$placa',
+    path: '/prontuario/$placa',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedClientesIdAnexosRoute =
   AuthenticatedClientesIdAnexosRouteImport.update({
     id: '/anexos',
@@ -194,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/estoque': typeof AuthenticatedEstoqueRoute
   '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/lembretes': typeof AuthenticatedLembretesRoute
+  '/notas-fiscais': typeof AuthenticatedNotasFiscaisRoute
   '/pdv': typeof AuthenticatedPdvRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/admin/acessos': typeof AdminAcessosRoute
@@ -208,6 +230,8 @@ export interface FileRoutesByFullPath {
   '/estoque/importar': typeof AuthenticatedEstoqueImportarRoute
   '/os/$id': typeof AuthenticatedOsIdRoute
   '/os/nova': typeof AuthenticatedOsNovaRoute
+  '/prontuario/$placa': typeof AuthenticatedProntuarioPlacaRoute
+  '/prontuario/': typeof AuthenticatedProntuarioIndexRoute
   '/clientes/$id/anexos': typeof AuthenticatedClientesIdAnexosRoute
 }
 export interface FileRoutesByTo {
@@ -222,6 +246,7 @@ export interface FileRoutesByTo {
   '/estoque': typeof AuthenticatedEstoqueRoute
   '/financeiro': typeof AuthenticatedFinanceiroRoute
   '/lembretes': typeof AuthenticatedLembretesRoute
+  '/notas-fiscais': typeof AuthenticatedNotasFiscaisRoute
   '/pdv': typeof AuthenticatedPdvRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/admin/acessos': typeof AdminAcessosRoute
@@ -236,6 +261,8 @@ export interface FileRoutesByTo {
   '/estoque/importar': typeof AuthenticatedEstoqueImportarRoute
   '/os/$id': typeof AuthenticatedOsIdRoute
   '/os/nova': typeof AuthenticatedOsNovaRoute
+  '/prontuario/$placa': typeof AuthenticatedProntuarioPlacaRoute
+  '/prontuario': typeof AuthenticatedProntuarioIndexRoute
   '/clientes/$id/anexos': typeof AuthenticatedClientesIdAnexosRoute
 }
 export interface FileRoutesById {
@@ -253,6 +280,7 @@ export interface FileRoutesById {
   '/_authenticated/estoque': typeof AuthenticatedEstoqueRoute
   '/_authenticated/financeiro': typeof AuthenticatedFinanceiroRoute
   '/_authenticated/lembretes': typeof AuthenticatedLembretesRoute
+  '/_authenticated/notas-fiscais': typeof AuthenticatedNotasFiscaisRoute
   '/_authenticated/pdv': typeof AuthenticatedPdvRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/admin/acessos': typeof AdminAcessosRoute
@@ -267,6 +295,8 @@ export interface FileRoutesById {
   '/_authenticated/estoque_/importar': typeof AuthenticatedEstoqueImportarRoute
   '/_authenticated/os/$id': typeof AuthenticatedOsIdRoute
   '/_authenticated/os/nova': typeof AuthenticatedOsNovaRoute
+  '/_authenticated/prontuario/$placa': typeof AuthenticatedProntuarioPlacaRoute
+  '/_authenticated/prontuario/': typeof AuthenticatedProntuarioIndexRoute
   '/_authenticated/clientes/$id/anexos': typeof AuthenticatedClientesIdAnexosRoute
 }
 export interface FileRouteTypes {
@@ -284,6 +314,7 @@ export interface FileRouteTypes {
     | '/estoque'
     | '/financeiro'
     | '/lembretes'
+    | '/notas-fiscais'
     | '/pdv'
     | '/relatorios'
     | '/admin/acessos'
@@ -298,6 +329,8 @@ export interface FileRouteTypes {
     | '/estoque/importar'
     | '/os/$id'
     | '/os/nova'
+    | '/prontuario/$placa'
+    | '/prontuario/'
     | '/clientes/$id/anexos'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -312,6 +345,7 @@ export interface FileRouteTypes {
     | '/estoque'
     | '/financeiro'
     | '/lembretes'
+    | '/notas-fiscais'
     | '/pdv'
     | '/relatorios'
     | '/admin/acessos'
@@ -326,6 +360,8 @@ export interface FileRouteTypes {
     | '/estoque/importar'
     | '/os/$id'
     | '/os/nova'
+    | '/prontuario/$placa'
+    | '/prontuario'
     | '/clientes/$id/anexos'
   id:
     | '__root__'
@@ -342,6 +378,7 @@ export interface FileRouteTypes {
     | '/_authenticated/estoque'
     | '/_authenticated/financeiro'
     | '/_authenticated/lembretes'
+    | '/_authenticated/notas-fiscais'
     | '/_authenticated/pdv'
     | '/_authenticated/relatorios'
     | '/admin/acessos'
@@ -356,6 +393,8 @@ export interface FileRouteTypes {
     | '/_authenticated/estoque_/importar'
     | '/_authenticated/os/$id'
     | '/_authenticated/os/nova'
+    | '/_authenticated/prontuario/$placa'
+    | '/_authenticated/prontuario/'
     | '/_authenticated/clientes/$id/anexos'
   fileRoutesById: FileRoutesById
 }
@@ -463,6 +502,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLembretesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/notas-fiscais': {
+      id: '/_authenticated/notas-fiscais'
+      path: '/notas-fiscais'
+      fullPath: '/notas-fiscais'
+      preLoaderRoute: typeof AuthenticatedNotasFiscaisRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/pdv': {
       id: '/_authenticated/pdv'
       path: '/pdv'
@@ -561,6 +607,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOsNovaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/prontuario/': {
+      id: '/_authenticated/prontuario/'
+      path: '/prontuario'
+      fullPath: '/prontuario/'
+      preLoaderRoute: typeof AuthenticatedProntuarioIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/prontuario/$placa': {
+      id: '/_authenticated/prontuario/$placa'
+      path: '/prontuario/$placa'
+      fullPath: '/prontuario/$placa'
+      preLoaderRoute: typeof AuthenticatedProntuarioPlacaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/clientes/$id/anexos': {
       id: '/_authenticated/clientes/$id/anexos'
       path: '/anexos'
@@ -607,11 +667,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEstoqueRoute: typeof AuthenticatedEstoqueRoute
   AuthenticatedFinanceiroRoute: typeof AuthenticatedFinanceiroRoute
   AuthenticatedLembretesRoute: typeof AuthenticatedLembretesRoute
+  AuthenticatedNotasFiscaisRoute: typeof AuthenticatedNotasFiscaisRoute
   AuthenticatedPdvRoute: typeof AuthenticatedPdvRoute
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
   AuthenticatedEstoqueImportarRoute: typeof AuthenticatedEstoqueImportarRoute
   AuthenticatedOsIdRoute: typeof AuthenticatedOsIdRoute
   AuthenticatedOsNovaRoute: typeof AuthenticatedOsNovaRoute
+  AuthenticatedProntuarioPlacaRoute: typeof AuthenticatedProntuarioPlacaRoute
+  AuthenticatedProntuarioIndexRoute: typeof AuthenticatedProntuarioIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -623,11 +686,14 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEstoqueRoute: AuthenticatedEstoqueRoute,
   AuthenticatedFinanceiroRoute: AuthenticatedFinanceiroRoute,
   AuthenticatedLembretesRoute: AuthenticatedLembretesRoute,
+  AuthenticatedNotasFiscaisRoute: AuthenticatedNotasFiscaisRoute,
   AuthenticatedPdvRoute: AuthenticatedPdvRoute,
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
   AuthenticatedEstoqueImportarRoute: AuthenticatedEstoqueImportarRoute,
   AuthenticatedOsIdRoute: AuthenticatedOsIdRoute,
   AuthenticatedOsNovaRoute: AuthenticatedOsNovaRoute,
+  AuthenticatedProntuarioPlacaRoute: AuthenticatedProntuarioPlacaRoute,
+  AuthenticatedProntuarioIndexRoute: AuthenticatedProntuarioIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
